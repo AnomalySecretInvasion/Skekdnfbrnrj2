@@ -1998,26 +1998,18 @@ placeModeBtn.MouseButton1Click:Connect(function()
 	isPlaceMode = not isPlaceMode
 	ApplyAllVisualStyles()
 end)
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if not isPickingPos or gameProcessed then return end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		local cam = workspace.CurrentCamera
-		if not cam then return end
-		local ray = cam:ViewportPointToRay(input.Position.X, input.Position.Y)
-		local rayParams = RaycastParams.new()
-		rayParams.FilterType = Enum.RaycastFilterType.Exclude
-		local ignoreList = { PortalsRoot }
-		if player.Character then table.insert(ignoreList, player.Character) end
-		rayParams.FilterDescendantsInstances = ignoreList
-		local result = workspace:Raycast(ray.Origin, ray.Direction * 2500, rayParams)
-		if result then
-			local pos = result.Position
-			local yOffset = (result.Normal.Y > 0.5) and 3.0 or 0
-			coordBox.Text = string.format("%.1f, %.1f, %.1f", pos.X, pos.Y + yOffset, pos.Z)
-			PlaySoundEffect(playerGui, 6895079853, 0.5, 1.3)
-			isPickingPos = false
-			ApplyAllVisualStyles()
-		end
+local mouse = player:GetMouse()
+mouse.Button1Down:Connect(function()
+	if not isPickingPos then return end
+
+	mouse.TargetFilter = PortalsRoot
+	if mouse.Target then
+		local pos = mouse.Hit.Position
+		local yOffset = (mouse.TargetSurface == Enum.NormalId.Top) and 3.0 or 0
+		coordBox.Text = string.format("%.1f, %.1f, %.1f", pos.X, pos.Y + yOffset, pos.Z)
+		PlaySoundEffect(playerGui, 6895079853, 0.5, 1.3)
+		isPickingPos = false
+		ApplyAllVisualStyles()
 	end
 end)
 openDoorBtn.MouseButton1Click:Connect(function()
