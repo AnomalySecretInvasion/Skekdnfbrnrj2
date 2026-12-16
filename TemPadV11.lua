@@ -1813,14 +1813,20 @@ end)
 ApplyAllVisualStyles()
 RenderAccordion()
 UpdatePortalCounterUI()
-tool.Parent = backpack
+local function GiveTemPad()
+	local bp = player:WaitForChild("Backpack", 10)
+	local char = player.Character
+	if bp and not bp:FindFirstChild("TVA TemPad") and not (char and char:FindFirstChild("TVA TemPad")) then
+		tool.Parent = bp
+	end
+end
+
+if player.Character then
+	task.spawn(GiveTemPad)
+end
 
 player.CharacterAdded:Connect(function()
-	task.wait(0.25)
-	local newBp = player:WaitForChild("Backpack")
-	if not newBp:FindFirstChild("TVA TemPad") then
-		tool.Parent = newBp
-	end
+	task.wait(0.5)
+	GiveTemPad()
 end)
-
 
