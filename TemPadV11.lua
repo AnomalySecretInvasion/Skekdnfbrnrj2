@@ -7,14 +7,11 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TeleportService = game:GetService("TeleportService")
-
 local player = Players.LocalPlayer
 local backpack = player:WaitForChild("Backpack")
 local playerGui = player:WaitForChild("PlayerGui")
-
 local CONFIG_FILE = "TVA_TemPad_Config_v11.json"
 local hasFileAPI = (writefile ~= nil and readfile ~= nil and isfile ~= nil)
-
 local PORTAL_COLORS = {
 	{ Name = "TVA Default", Hex = "#FF6A00" },
 	{ Name = "Sacred Cyan", Hex = "#00E5FF" },
@@ -87,12 +84,9 @@ local PORTAL_COLORS = {
 	{ Name = "Deep Sapphire", Hex = "#1565C0" },
 	{ Name = "Solar Gold", Hex = "#FDD835" }
 }
-
-
 local PORTAL_SHAPES = {
 	"TVA Door", "Doctor Strange", "Rick & Morty", "Space Rift", "Cyber Hex", "Triangle Gate", "Classic Door", "Stargate", "Nether Frame", "Black Hole", "Crystal Diamond", "Pentagon", "Octagon", "Star Gate", "Gothic Arch", "Torii Gate", "Rune Monolith", "Vortex Ring", "Quantum Grid", "Lightning Tear", "Clockwork", "DNA Helix", "Arc Reactor", "Eye of Sauron", "Heart Rift", "Keyhole", "Shield Gate"
 }
-
 local UI_THEMES = {
 	{ Name = "TVA Classic", Bg = "#16110E", Panel = "#231A14", Row = "#1C1510", Accent = "#FFB000", Text = "#FFE8CD" },
 	{ Name = "Void Obsidian", Bg = "#120D1A", Panel = "#1E162B", Row = "#171022", Accent = "#B538FF", Text = "#F2E6FF" },
@@ -125,7 +119,6 @@ local UI_THEMES = {
 	{ Name = "Mint Horizon", Bg = "#0A1712", Panel = "#11261E", Row = "#0D1F18", Accent = "#64FFDA", Text = "#E0F2F1" },
 	{ Name = "Volcanic Ash", Bg = "#141110", Panel = "#211C1B", Row = "#1A1615", Accent = "#FF7043", Text = "#FBE9E7" }
 }
-
 local ConfigData = {
 	PortalColorHex = "#FFB000",
 	PortalShape = "TVA Door",
@@ -147,7 +140,6 @@ local ConfigData = {
 		}
 	}
 }
-
 local function HexToColor3(hex)
 	hex = (hex or "#FFB000"):gsub("#", "")
 	return Color3.fromRGB(
@@ -156,7 +148,6 @@ local function HexToColor3(hex)
 		tonumber(hex:sub(5, 6), 16) or 0
 	)
 end
-
 local function GetCurrentTheme()
 	for _, t in ipairs(UI_THEMES) do
 		if t.Name == ConfigData.ThemeName then return t end
@@ -164,7 +155,6 @@ local function GetCurrentTheme()
 	ConfigData.ThemeName = UI_THEMES[1].Name
 	return UI_THEMES[1]
 end
-
 local function SaveConfig()
 	if hasFileAPI then
 		pcall(function()
@@ -172,33 +162,33 @@ local function SaveConfig()
 		end)
 	end
 end
-
 local function LoadConfig()
 	if hasFileAPI and isfile(CONFIG_FILE) then
 		local ok, decoded = pcall(function()
 			return HttpService:JSONDecode(readfile(CONFIG_FILE))
 		end)
-		if ok and type(decoded) == "table" and type(decoded.Sections) == "table" then
-			ConfigData = decoded
-			if #ConfigData.Sections == 0 then
-				table.insert(ConfigData.Sections, { Name = "General", Expanded = true, Waypoints = {} })
+		if ok and type(decoded) == "table" then
+			for k, v in pairs(decoded) do
+				ConfigData[k] = v
 			end
-			ConfigData.PortalColorHex = ConfigData.PortalColorHex or "#FFB000"
-			ConfigData.PortalShape = ConfigData.PortalShape or "TVA Door"
-			ConfigData.ThemeName = ConfigData.ThemeName or "TVA Classic"
+			if type(ConfigData.Sections) ~= "table" or #ConfigData.Sections == 0 then
+				ConfigData.Sections = {
+					{
+						Name = "General",
+						Expanded = true,
+						Waypoints = {
+							{ Name = "Origin Point", X = 0, Y = 50, Z = 0, Color = "#00E5FF" }
+						}
+					}
+				}
+			end
 			ConfigData.UiScale = math.clamp(tonumber(ConfigData.UiScale) or 1.0, 0.65, 1.35)
 			ConfigData.ViewportRadius = math.clamp(tonumber(ConfigData.ViewportRadius) or 65, 20, 200)
-			if ConfigData.MultiPortal == nil then ConfigData.MultiPortal = false end
-			if ConfigData.ShowBillboard == nil then ConfigData.ShowBillboard = true end
-			if ConfigData.ViewportPortal == nil then ConfigData.ViewportPortal = true end
-			if ConfigData.PortalGlow == nil then ConfigData.PortalGlow = true end
 		end
 	end
 end
-
 LoadConfig()
 SaveConfig()
-
 local function GetCurrentSectionTable()
 	for _, sec in ipairs(ConfigData.Sections) do
 		if sec.Name == ConfigData.SelectedSection then
@@ -208,7 +198,6 @@ local function GetCurrentSectionTable()
 	ConfigData.SelectedSection = ConfigData.Sections[1].Name
 	return ConfigData.Sections[1]
 end
-
 local function PlaySoundEffect(parent, soundId, volume, pitch)
 	local s = Instance.new("Sound")
 	s.SoundId = "rbxassetid://" .. tostring(soundId)
@@ -218,7 +207,6 @@ local function PlaySoundEffect(parent, soundId, volume, pitch)
 	s:Play()
 	Debris:AddItem(s, 3)
 end
-
 local function TriggerLocalTeleportFX(portalColor)
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -252,7 +240,6 @@ local function TriggerLocalTeleportFX(portalColor)
 	}):Play()
 	Debris:AddItem(cc, 0.45)
 end
-
 for _, old in ipairs(backpack:GetChildren()) do
 	if old.Name == "TVA TemPad" then old:Destroy() end
 end
@@ -260,20 +247,17 @@ if player.Character then
 	local oldChar = player.Character:FindFirstChild("TVA TemPad")
 	if oldChar then oldChar:Destroy() end
 end
-
 local tool = Instance.new("Tool")
 tool.Name = "TVA TemPad"
 tool.ToolTip = "TVA Timeline Pad"
 tool.CanBeDropped = false
 tool.RequiresHandle = true
-
 local handle = Instance.new("Part")
 handle.Name = "Handle"
 handle.Size = Vector3.new(1.2, 0.16, 1.65)
 handle.Color = Color3.fromRGB(68, 44, 28)
 handle.Material = Enum.Material.Metal
 handle.Parent = tool
-
 local function AttachDetailPart(name, size, offset, color, material)
 	local p = Instance.new("Part")
 	p.Name = name
@@ -290,7 +274,6 @@ local function AttachDetailPart(name, size, offset, color, material)
 	w.Parent = handle
 	return p
 end
-
 AttachDetailPart("Bezel", Vector3.new(1.06, 0.05, 1.38), CFrame.new(0, 0.08, -0.05), Color3.fromRGB(28, 22, 18), Enum.Material.Metal)
 local screenPart = AttachDetailPart("Screen", Vector3.new(0.94, 0.06, 1.12), CFrame.new(0, 0.085, -0.12), HexToColor3(ConfigData.PortalColorHex), Enum.Material.Neon)
 AttachDetailPart("SideGripL", Vector3.new(0.08, 0.2, 1.5), CFrame.new(-0.62, 0, 0), Color3.fromRGB(35, 25, 20), Enum.Material.DiamondPlate)
@@ -300,31 +283,25 @@ local emitterCore = AttachDetailPart("EmitterCore", Vector3.new(0.42, 0.06, 0.08
 AttachDetailPart("Btn1", Vector3.new(0.18, 0.06, 0.14), CFrame.new(-0.3, 0.09, 0.56), Color3.fromRGB(200, 90, 20), Enum.Material.Neon)
 AttachDetailPart("Btn2", Vector3.new(0.18, 0.06, 0.14), CFrame.new(0, 0.09, 0.56), Color3.fromRGB(180, 140, 40), Enum.Material.Neon)
 AttachDetailPart("Btn3", Vector3.new(0.18, 0.06, 0.14), CFrame.new(0.3, 0.09, 0.56), Color3.fromRGB(160, 45, 45), Enum.Material.Neon)
-
 local screenLight = Instance.new("PointLight")
 screenLight.Color = HexToColor3(ConfigData.PortalColorHex)
 screenLight.Range = 5
 screenLight.Brightness = 1.2
 screenLight.Parent = screenPart
-
 tool.Grip = CFrame.new(0.15, -0.12, -0.35) * CFrame.Angles(math.rad(22), math.rad(175), math.rad(-8))
-
 local oldRoot = workspace:FindFirstChild("TVA_Portals_Root")
 if oldRoot then oldRoot:Destroy() end
 local PortalsRoot = Instance.new("Folder")
 PortalsRoot.Name = "TVA_Portals_Root"
 PortalsRoot.Parent = workspace
-
 local oldVpFolder = playerGui:FindFirstChild("TVA_PortalViewports")
 if oldVpFolder then oldVpFolder:Destroy() end
 local ViewportGuiFolder = Instance.new("Folder")
 ViewportGuiFolder.Name = "TVA_PortalViewports"
 ViewportGuiFolder.Parent = playerGui
-
 local ActivePairs = {}
 local portalCooldown = false
 local UpdatePortalCounterUI
-
 local function CloseSinglePair(pairData)
 	if not pairData or pairData.Closed then return end
 	pairData.Closed = true
@@ -359,7 +336,6 @@ local function CloseSinglePair(pairData)
 	end
 	if UpdatePortalCounterUI then UpdatePortalCounterUI() end
 end
-
 local function CloseAllPortals()
 	local copy = {}
 	for _, p in ipairs(ActivePairs) do
@@ -371,7 +347,6 @@ local function CloseAllPortals()
 	ActivePairs = {}
 	if UpdatePortalCounterUI then UpdatePortalCounterUI() end
 end
-
 local function UpdateAllBillboardsVisibility()
 	for _, desc in ipairs(PortalsRoot:GetDescendants()) do
 if desc:IsA("BillboardGui") and desc.Name == "PortalMetaInfo" then
@@ -475,7 +450,6 @@ sub.TextSize = 11
 sub.TextColor3 = Color3.fromRGB(235, 225, 210)
 sub.Parent = bg
 end
-
 local function BuildPortalShapeFrame(model, doorCFrame, portalColor, shapeName, W, H, pairData)
 	local mat = ConfigData.PortalGlow and Enum.Material.Neon or Enum.Material.SmoothPlastic
 
