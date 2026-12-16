@@ -1824,4 +1824,3 @@ player.CharacterAdded:Connect(function()
 end)
 
 
-
