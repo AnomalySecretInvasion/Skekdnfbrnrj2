@@ -1700,7 +1700,7 @@ else
 PlaySoundEffect(playerGui, 6895079853, 0.4, 0.6)
 openDoorBtn.Text = "INVALID COORDINATES"
 task.delay(1.2, function()
-openDoorBtn.Text = "OPEN TIME DOOR"
+openDoorBtn.Text = "OPT"
 end)
 end
 end)
