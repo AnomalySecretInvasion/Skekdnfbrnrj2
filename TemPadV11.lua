@@ -860,16 +860,25 @@ local exitCFrame = CFrame.new(exitPos) * (entryCFrame - entryCFrame.Position)
 local doorA = CreateSingleTimeDoor(pairFolder, "EntryDoor", entryCFrame, exitCFrame, portalColor, "TO: " .. labelTitle, coordString, labelColor, pairData)
 local doorB = CreateSingleTimeDoor(pairFolder, "ExitDoor", exitCFrame, entryCFrame, portalColor, "FROM: " .. labelTitle, coordString, labelColor, pairData)
 local function BindTeleport(fromDoor, toDoor)
-local conn = fromDoor.Touched:Connect(function(hit)
-if portalCooldown or pairData.Closed then return end
-local hitChar = hit.Parent
-if hitChar == player.Character and hitChar:FindFirstChild("HumanoidRootPart") then
-portalCooldown = true
-TriggerLocalTeleportFX(portalColor)
-local destOrientation = toDoor.CFrame - toDoor.CFrame.Position
-if toDoor.Shape == Enum.PartType.Cylinder then
-t(pairData.Connections, conn)
-end
+	local conn = fromDoor.Touched:Connect(function(hit)
+		if portalCooldown or pairData.Closed then return end
+		local hitChar = hit.Parent
+		local hrp = hitChar and hitChar:FindFirstChild("HumanoidRootPart")
+		if hitChar == player.Character and hrp then
+			portalCooldown = true
+			TriggerLocalTeleportFX(portalColor)
+			local destOrientation = toDoor.CFrame - toDoor.CFrame.Position
+			if toDoor.Shape == Enum.PartType.Cylinder then
+				destOrientation = destOrientation * CFrame.Angles(0, math.rad(-90), 0)
+			end
+			hrp.CFrame = CFrame.new(toDoor.Position) * destOrientation * CFrame.new(0, 0, -4.5)
+			task.delay(0.75, function()
+				portalCooldown = false
+			end)
+		end
+	end)
+	table.insert(pairData.Connections, conn)
+	end
 BindTeleport(doorA, doorB)
 BindTeleport(doorB, doorA)
 if UpdatePortalCounterUI then UpdatePortalCounterUI() end
