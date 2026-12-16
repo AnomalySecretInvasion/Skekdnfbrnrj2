@@ -13,18 +13,18 @@ local playerGui = player:WaitForChild("PlayerGui")
 local CONFIG_FILE = "TVA_TemPad_Config_v11.json"
 local hasFileAPI = (writefile ~= nil and readfile ~= nil and isfile ~= nil)
 local PORTAL_COLORS = {
-	{ Name = "TVA Default", Hex = "#FF6A00" },
+	{ Name = "TVA Default", Hex = "#FF7043" },
 	{ Name = "Sacred Cyan", Hex = "#00E5FF" },
 	{ Name = "Nexus Red", Hex = "#FF2A55" },
 	{ Name = "Void Purple", Hex = "#B538FF" },
 	{ Name = "Chrono Green", Hex = "#2ECC71" },
-	{ Name = "Solar Yellow", Hex = "#FFB000" },
+	{ Name = "V1 TVA Model", Hex = "#FFB000" },
 	{ Name = "Royal Blue", Hex = "#2979FF" },
 	{ Name = "Hot Magenta", Hex = "#FF00AA" },
 	{ Name = "Ghost White", Hex = "#E8F1F5" },
 	{ Name = "Toxic Lime", Hex = "#AEEA00" },
 	{ Name = "Astral Blue", Hex = "#0288D1" },
-	{ Name = "Neon Papaya", Hex = "#FF7043" },
+	{ Name = "V8 TVA TVA", Hex = "#FF6A00" },
 	{ Name = "Velvet Maroon", Hex = "#6A1B9A" },
 	{ Name = "Spring Meadow", Hex = "#69F0AE" },
 	{ Name = "Sunburst Yellow", Hex = "#FFEE58" },
@@ -120,12 +120,12 @@ local UI_THEMES = {
 	{ Name = "Volcanic Ash", Bg = "#141110", Panel = "#211C1B", Row = "#1A1615", Accent = "#FF7043", Text = "#FBE9E7" }
 }
 local ConfigData = {
-	PortalColorHex = "#FFB000",
+	PortalColorHex = "#FF7043",
 	PortalShape = "TVA Door",
 	ThemeName = "TVA Classic",
 	MultiPortal = false,
-	ShowBillboard = true,
-	ViewportPortal = false,
+	ShowBillboard = false,
+	ViewportPortal = true,
 	PortalGlow = true,
 	ViewportRadius = 65,
 	UiScale = 1.0,
