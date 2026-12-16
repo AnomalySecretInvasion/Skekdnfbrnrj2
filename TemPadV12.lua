@@ -355,7 +355,7 @@ end
 end
 end
 local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pairData)
-	if not ConfigData.ViewportPortal then return end
+	if not ConfigData.ViewportPortal or not targetCFrame then return end
 	if not corePart or not corePart.Parent then return end
 	local radius = ConfigData.ViewportRadius or 65
 	local maxParts = 280
