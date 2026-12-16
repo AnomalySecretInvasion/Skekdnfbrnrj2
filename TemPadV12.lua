@@ -10,7 +10,7 @@ local TeleportService = game:GetService("TeleportService")
 local player = Players.LocalPlayer
 local backpack = player:WaitForChild("Backpack")
 local playerGui = player:WaitForChild("PlayerGui")
-local CONFIG_FILE = "TVA_TemPad_Config_v11.json"
+local CONFIG_FILE = "TVA_TemPad_Config_v12.json"
 local hasFileAPI = (writefile ~= nil and readfile ~= nil and isfile ~= nil)
 local PORTAL_COLORS = {
 	{ Name = "TVA Default", Hex = "#FF7043" },
@@ -919,28 +919,91 @@ local exitPos = Vector3.new(destX, destY + 1.2, destZ)
 local exitCFrame = CFrame.new(exitPos) * (entryCFrame - entryCFrame.Position)
 local doorA = CreateSingleTimeDoor(pairFolder, "EntryDoor", entryCFrame, exitCFrame, portalColor, "TO: " .. labelTitle, coordString, labelColor, pairData)
 local doorB = CreateSingleTimeDoor(pairFolder, "ExitDoor", exitCFrame, entryCFrame, portalColor, "FROM: " .. labelTitle, coordString, labelColor, pairData)
-local function BindTeleport(fromDoor, toDoor)
-	local conn = fromDoor.Touched:Connect(function(hit)
-		if portalCooldown or pairData.Closed then return end
-		local hitChar = hit.Parent
-		local hrp = hitChar and hitChar:FindFirstChild("HumanoidRootPart")
-		if hitChar == player.Character and hrp then
+local function GetTrueDoorCFrame(door)
+	if door.Shape == Enum.PartType.Cylinder then
+		return door.CFrame * CFrame.Angles(0, math.rad(-90), 0)
+	end
+	return door.CFrame
+end
+local function BindSeamlessPassthrough(door1, door2)
+	local lastRelZ1, lastRelZ2 = nil, nil
+	local partCooldowns = {}
+	local halfW = (door1.Shape == Enum.PartType.Cylinder and door1.Size.Z or door1.Size.X) * 0.5 + 0.5
+	local halfH = door1.Size.Y * 0.5 + 1.0
+	local function CheckDoorCrossing(fromDoor, toDoor, lastZ)
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not hrp then return nil end
+		local fromCF = GetTrueDoorCFrame(fromDoor)
+		local relPos = fromCF:PointToObjectSpace(hrp.Position)
+		local inBounds = math.abs(relPos.X) <= halfW and math.abs(relPos.Y) <= halfH and math.abs(relPos.Z) <= 3.5
+		if not inBounds then
+			return nil
+		end
+		if lastZ and ((lastZ < 0 and relPos.Z >= 0) or (lastZ > 0 and relPos.Z <= 0)) then
+			if portalCooldown then return relPos.Z end
 			portalCooldown = true
-			TriggerLocalTeleportFX(portalColor)
-			local destOrientation = toDoor.CFrame - toDoor.CFrame.Position
-			if toDoor.Shape == Enum.PartType.Cylinder then
-				destOrientation = destOrientation * CFrame.Angles(0, math.rad(-90), 0)
+			local toCF = GetTrueDoorCFrame(toDoor)
+			local exitBaseCF = toCF * CFrame.Angles(0, math.pi, 0)
+			local relHRP = fromCF:ToObjectSpace(hrp.CFrame)
+			local pushDir = (relPos.Z >= 0) and 0.45 or -0.45
+			hrp.CFrame = exitBaseCF * relHRP * CFrame.new(0, 0, pushDir)
+			local relVel = fromCF:VectorToObjectSpace(hrp.AssemblyLinearVelocity)
+			hrp.AssemblyLinearVelocity = exitBaseCF:VectorToWorldSpace(relVel)
+			local cam = workspace.CurrentCamera
+			if cam then
+				local relCam = fromCF:ToObjectSpace(cam.CFrame)
+				cam.CFrame = exitBaseCF * relCam
 			end
-			hrp.CFrame = CFrame.new(toDoor.Position) * destOrientation * CFrame.new(0, 0, -4.5)
-			task.delay(0.75, function()
+			PlaySoundEffect(hrp, 9118823106, 0.35, 1.25)
+			task.delay(0.25, function()
 				portalCooldown = false
 			end)
+			return nil
+		end
+		return relPos.Z
+	end
+	local function BindPartPassthrough(fromDoor, toDoor)
+		local conn = fromDoor.Touched:Connect(function(hit)
+			if pairData.Closed or not hit or not hit.Parent then return end
+			if hit:IsDescendantOf(PortalsRoot) or hit.Anchored then return end
+			if player.Character and hit:IsDescendantOf(player.Character) then return end
+			if hit.Parent:FindFirstChildOfClass("Humanoid") then return end
+			if not hit:IsA("BasePart") or partCooldowns[hit] then return end
+			partCooldowns[hit] = true
+			local fromCF = GetTrueDoorCFrame(fromDoor)
+			local toCF = GetTrueDoorCFrame(toDoor)
+			local exitBaseCF = toCF * CFrame.Angles(0, math.pi, 0)
+			local relCF = fromCF:ToObjectSpace(hit.CFrame)
+			local relVel = fromCF:VectorToObjectSpace(hit.AssemblyLinearVelocity)
+			local exitVel = exitBaseCF:VectorToWorldSpace(relVel)
+			local pushSign = (relCF.Z >= 0) and 0.8 or -0.8
+			hit.CFrame = exitBaseCF * CFrame.new(relCF.X, relCF.Y, pushSign) * (relCF - relCF.Position)
+			hit.AssemblyLinearVelocity = exitVel
+			task.delay(0.45, function()
+				partCooldowns[hit] = nil
+			end)
+		end)
+		table.insert(pairData.Connections, conn)
+	end
+	BindPartPassthrough(door1, door2)
+	BindPartPassthrough(door2, door1)
+	local passConn
+	passConn = RunService.RenderStepped:Connect(function()
+		if pairData.Closed or not door1.Parent or not door2.Parent then
+			if passConn then passConn:Disconnect() end
+			return
+		end
+		lastRelZ1 = CheckDoorCrossing(door1, door2, lastRelZ1)
+		if not portalCooldown then
+			lastRelZ2 = CheckDoorCrossing(door2, door1, lastRelZ2)
+		else
+			lastRelZ2 = nil
 		end
 	end)
-	table.insert(pairData.Connections, conn)
-	end
-BindTeleport(doorA, doorB)
-BindTeleport(doorB, doorA)
+	table.insert(pairData.Connections, passConn)
+end
+BindSeamlessPassthrough(doorA, doorB)
 if UpdatePortalCounterUI then UpdatePortalCounterUI() end
 end
 local oldGui = playerGui:FindFirstChild("TVATemPadGui")
@@ -956,7 +1019,7 @@ miniBtn.Name = "MiniTemPadBtn"
 miniBtn.Size = UDim2.new(0, 118, 0, 38)
 miniBtn.Position = UDim2.new(0.5, -59, 0.08, 0)
 miniBtn.BackgroundColor3 = Color3.fromRGB(22, 17, 14)
-miniBtn.Text = "OPEN TEMPAD"
+miniBtn.Text = "T"
 miniBtn.Font = Enum.Font.Code
 miniBtn.TextSize = 12
 miniBtn.TextColor3 = HexToColor3(ConfigData.PortalColorHex)
