@@ -928,42 +928,56 @@ end
 local function BindSeamlessPassthrough(door1, door2)
 	local lastRelZ1, lastRelZ2 = nil, nil
 	local partCooldowns = {}
-	local halfW = (door1.Shape == Enum.PartType.Cylinder and door1.Size.Z or door1.Size.X) * 0.5 + 0.5
-	local halfH = door1.Size.Y * 0.5 + 1.0
+
 	local function CheckDoorCrossing(fromDoor, toDoor, lastZ)
 		local char = player.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if not hrp then return nil end
+
+		-- Вычисляем актуальные размеры двери в каждом кадре (учитывая анимацию появления)
+		local halfW = (fromDoor.Shape == Enum.PartType.Cylinder and fromDoor.Size.Z or fromDoor.Size.X) * 0.5 + 0.8
+		local halfH = fromDoor.Size.Y * 0.5 + 1.2
+
 		local fromCF = GetTrueDoorCFrame(fromDoor)
 		local relPos = fromCF:PointToObjectSpace(hrp.Position)
-		local inBounds = math.abs(relPos.X) <= halfW and math.abs(relPos.Y) <= halfH and math.abs(relPos.Z) <= 3.5
+
+		local inBounds = math.abs(relPos.X) <= halfW and math.abs(relPos.Y) <= halfH and math.abs(relPos.Z) <= 5.5
 		if not inBounds then
 			return nil
 		end
-		if lastZ and ((lastZ < 0 and relPos.Z >= 0) or (lastZ > 0 and relPos.Z <= 0)) then
+
+		if lastZ ~= nil and ((lastZ < 0 and relPos.Z >= 0) or (lastZ > 0 and relPos.Z <= 0)) then
 			if portalCooldown then return relPos.Z end
 			portalCooldown = true
+
 			local toCF = GetTrueDoorCFrame(toDoor)
 			local exitBaseCF = toCF * CFrame.Angles(0, math.pi, 0)
 			local relHRP = fromCF:ToObjectSpace(hrp.CFrame)
-			local pushDir = (relPos.Z >= 0) and 0.45 or -0.45
-			hrp.CFrame = exitBaseCF * relHRP * CFrame.new(0, 0, pushDir)
+
+			-- Сдвигаем строго относительно плоскости выходного портала, а не поворота игрока
+			local pushDir = (relPos.Z >= 0) and 1.2 or -1.2
+			local relRot = relHRP - relHRP.Position
+			hrp.CFrame = exitBaseCF * CFrame.new(relHRP.X, relHRP.Y, pushDir) * relRot
+
 			local relVel = fromCF:VectorToObjectSpace(hrp.AssemblyLinearVelocity)
 			hrp.AssemblyLinearVelocity = exitBaseCF:VectorToWorldSpace(relVel)
+
 			local cam = workspace.CurrentCamera
 			if cam then
 				local relCam = fromCF:ToObjectSpace(cam.CFrame)
 				cam.CFrame = exitBaseCF * relCam
 			end
+
 			PlaySoundEffect(hrp, 9118823106, 0.35, 1.25)
-			task.delay(0.25, function()
+			task.delay(0.3, function()
 				portalCooldown = false
 			end)
 			return nil
 		end
+
 		return relPos.Z
 	end
-	local function BindPartPassthrough(fromDoor, toDoor)
+local function BindPartPassthrough(fromDoor, toDoor)
 		local conn = fromDoor.Touched:Connect(function(hit)
 			if pairData.Closed or not hit or not hit.Parent then return end
 			if hit:IsDescendantOf(PortalsRoot) or hit.Anchored then return end
@@ -1059,7 +1073,7 @@ local titleLabel = Instance.new("TextLabel")
 titleLabel.Size = UDim2.new(0, 150, 1, 0)
 titleLabel.Position = UDim2.new(0, 12, 0, 0)
 titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "TVA TemPad // v11"
+titleLabel.Text = "TVA TemPad // v12"
 titleLabel.Font = Enum.Font.Code
 titleLabel.TextSize = 13
 titleLabel.TextColor3 = HexToColor3(ConfigData.PortalColorHex)
