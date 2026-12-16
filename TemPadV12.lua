@@ -360,8 +360,8 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 	local radius = ConfigData.ViewportRadius or 65
 	local maxParts = 280
 	local maxChars = 5
-	local faces = { Enum.NormalId.Front, Enum.NormalId.Back }
 	local isCylinder = (corePart.Shape == Enum.PartType.Cylinder)
+	local faces = isCylinder and { Enum.NormalId.Right, Enum.NormalId.Left } or { Enum.NormalId.Front, Enum.NormalId.Back }
 	local baseDoorCFrame = isCylinder and (corePart.CFrame * CFrame.Angles(0, math.rad(-90), 0)) or corePart.CFrame
 	local baseTargetCFrame = isCylinder and (targetCFrame * CFrame.Angles(0, math.rad(-90), 0)) or targetCFrame
 	for _, face in ipairs(faces) do
@@ -463,7 +463,8 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 				end
 			end
 		end
-		local flipRot = (face == Enum.NormalId.Front) and CFrame.Angles(0, math.pi, 0) or CFrame.new()
+		local isFrontSide = (face == Enum.NormalId.Front or face == Enum.NormalId.Right)
+		local flipRot = isFrontSide and CFrame.Angles(0, math.pi, 0) or CFrame.new()
 		local lastCharUpdate = 0
 		local parallaxConn
 		parallaxConn = RunService.RenderStepped:Connect(function()
@@ -2011,7 +2012,8 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		local result = workspace:Raycast(ray.Origin, ray.Direction * 2500, rayParams)
 		if result then
 			local pos = result.Position
-			coordBox.Text = string.format("%.1f, %.1f, %.1f", pos.X, pos.Y, pos.Z)
+			local yOffset = (result.Normal.Y > 0.5) and 3.0 or 0
+			coordBox.Text = string.format("%.1f, %.1f, %.1f", pos.X, pos.Y + yOffset, pos.Z)
 			PlaySoundEffect(playerGui, 6895079853, 0.5, 1.3)
 			isPickingPos = false
 			ApplyAllVisualStyles()
