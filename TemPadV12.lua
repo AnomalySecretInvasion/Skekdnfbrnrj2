@@ -953,8 +953,6 @@ local function BindSeamlessPassthrough(door1, door2)
 			local toCF = GetTrueDoorCFrame(toDoor)
 			local exitBaseCF = toCF * CFrame.Angles(0, math.pi, 0)
 			local relHRP = fromCF:ToObjectSpace(hrp.CFrame)
-
-			-- Сдвигаем строго относительно плоскости выходного портала, а не поворота игрока
 			local pushDir = (relPos.Z >= 0) and 1.2 or -1.2
 			local relRot = relHRP - relHRP.Position
 			hrp.CFrame = exitBaseCF * CFrame.new(relHRP.X, relHRP.Y, pushDir) * relRot
