@@ -1774,29 +1774,6 @@ RenderAccordion()
 end
 end)
 local currentTween
-wpNameBox.Text = ""
-addWpBtn.Text = "SAVED TO " .. sec.Name:upper()
-task.delay(1.3, function()
-addWpBtn.Text = "SAVE WAYPOINT"
-end)
-end
-end)
-addSecBtn.MouseButton1Click:Connect(function()
-local name = newSecInput.Text:match("^%s*(.-)%s*$")
-if name ~= "" then
-PlaySoundEffect(playerGui, 6895079853, 0.5, 1.2)
-table.insert(ConfigData.Sections, {
-Name = name,
-Expanded = true,
-Waypoints = {}
-})
-ConfigData.SelectedSection = name
-newSecInput.Text = ""
-SaveConfig()
-RenderAccordion()
-end
-end)
-local currentTween
 tool.Equipped:Connect(function()
 PlaySoundEffect(handle, 6895079853, 0.5, 1.15)
 if currentTween then currentTween:Cancel() end
