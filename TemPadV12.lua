@@ -400,6 +400,51 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 		local cam = Instance.new("Camera")
 		cam.Parent = vp
 		vp.CurrentCamera = cam
+				-- Подтягиваем цвет фона под время суток (на случай если Sky не найден)
+		local clock = Lighting.ClockTime
+		if clock >= 6 and clock <= 18 then
+			vp.BackgroundColor3 = Color3.fromRGB(115, 175, 235) -- Дневное голубое небо
+		else
+			vp.BackgroundColor3 = Color3.fromRGB(15, 20, 38) -- Ночное небо
+		end
+		vp.BackgroundTransparency = 0
+		local skyBoxFolder = Instance.new("Model")
+		skyBoxFolder.Name = "ViewportSky"
+		skyBoxFolder.Parent = worldModel
+		local skyObj = Lighting:FindFirstChildOfClass("Sky")
+		if skyObj then
+			local skySize = 900
+			local half = skySize * 0.5
+			local facesData = {
+				{ Face = Enum.NormalId.Back,  Tex = skyObj.SkyboxFt, Offset = CFrame.new(0, 0, -half) },
+				{ Face = Enum.NormalId.Front, Tex = skyObj.SkyboxBk, Offset = CFrame.new(0, 0, half) },
+				{ Face = Enum.NormalId.Right, Tex = skyObj.SkyboxLf, Offset = CFrame.new(-half, 0, 0) },
+				{ Face = Enum.NormalId.Left,  Tex = skyObj.SkyboxRt, Offset = CFrame.new(half, 0, 0) },
+				{ Face = Enum.NormalId.Bottom,Tex = skyObj.SkyboxUp, Offset = CFrame.new(0, half, 0) },
+				{ Face = Enum.NormalId.Top,   Tex = skyObj.SkyboxDn, Offset = CFrame.new(0, -half, 0) },
+			}
+			for _, f in ipairs(facesData) do
+				if f.Tex and f.Tex ~= "" then
+					local wall = Instance.new("Part")
+					wall.Anchored = true
+					wall.CanCollide = false
+					wall.CastShadow = false
+					wall.Transparency = 1
+					wall.Size = Vector3.new(
+						(f.Offset.X ~= 0) and 1 or skySize,
+						(f.Offset.Y ~= 0) and 1 or skySize,
+						(f.Offset.Z ~= 0) and 1 or skySize
+					)
+					wall.CFrame = CFrame.new(baseTargetCFrame.Position) * f.Offset
+					wall.Parent = skyBoxFolder
+
+					local decal = Instance.new("Decal")
+					decal.Face = f.Face
+					decal.Texture = f.Tex
+					decal.Parent = wall
+				end
+			end
+		end
 		local count = 0
 		local origin = baseTargetCFrame.Position
 		for _, obj in ipairs(workspace:GetDescendants()) do
