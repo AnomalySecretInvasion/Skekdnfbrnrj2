@@ -1895,7 +1895,11 @@ local wpCoords = Instance.new("TextLabel")
 wpCoords.Size = UDim2.new(1, -145, 0, 15)
 wpCoords.Position = UDim2.new(0, 24, 0, 22)
 wpCoords.BackgroundTransparency = 1
-wpCoords.Text = string.format("X: %.1f | Y: %.1f | Z: %.1f", wp.X, wp.Y, wp.Z)
+if wp.PlaceId then
+	wpCoords.Text = "PLACE ID: " .. tostring(wp.PlaceId)
+else
+	wpCoords.Text = string.format("X: %.1f | Y: %.1f | Z: %.1f", wp.X or 0, wp.Y or 0, wp.Z or 0)
+end
 wpCoords.Font = Enum.Font.Code
 wpCoords.TextSize = 10
 wpCoords.TextColor3 = Color3.fromRGB(170, 140, 115)
@@ -1912,8 +1916,17 @@ doorBtn.TextColor3 = Color3.fromRGB(18, 12, 8)
 doorBtn.Parent = row
 Instance.new("UICorner", doorBtn).CornerRadius = UDim.new(0, 5)
 doorBtn.MouseButton1Click:Connect(function()
-coordBox.Text = string.format("%.1f, %.1f, %.1f", wp.X, wp.Y, wp.Z)
-OpenTwoWayPortals(wp.X, wp.Y, wp.Z, wp.Name, wp.Color)
+	if wp.PlaceId then
+		isPlaceMode = true
+		placeIdBox.Text = tostring(wp.PlaceId)
+		ApplyAllVisualStyles()
+		OpenPlacePortal(wp.PlaceId, wp.Name, wp.Color)
+	else
+		isPlaceMode = false
+		coordBox.Text = string.format("%.1f, %.1f, %.1f", wp.X, wp.Y, wp.Z)
+		ApplyAllVisualStyles()
+		OpenTwoWayPortals(wp.X, wp.Y, wp.Z, wp.Name, wp.Color)
+	end
 end)
 local delWpBtn = Instance.new("TextButton")
 delWpBtn.Size = UDim2.new(0, 32, 0, 26)
