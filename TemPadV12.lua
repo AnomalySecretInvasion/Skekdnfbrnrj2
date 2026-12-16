@@ -1020,6 +1020,83 @@ end
 BindSeamlessPassthrough(doorA, doorB)
 if UpdatePortalCounterUI then UpdatePortalCounterUI() end
 end
+local function OpenPlacePortal(placeId, customLabel, customLabelColorHex)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	if not ConfigData.MultiPortal then
+		CloseAllPortals()
+	end
+	PlaySoundEffect(hrp, 9118823106, 0.65, 0.85)
+	local portalColor = HexToColor3(ConfigData.PortalColorHex)
+	local labelColor = HexToColor3(customLabelColorHex or "#FFB000")
+	local labelTitle = (customLabel and customLabel ~= "") and customLabel or "Timeline Jump"
+	local idString = "PLACE ID: " .. tostring(placeId)
+
+	local pairFolder = Instance.new("Folder")
+	pairFolder.Name = "PlacePortal_" .. tostring(#ActivePairs + 1)
+	pairFolder.Parent = PortalsRoot
+
+	local pairData = { Folder = pairFolder, Closed = false, Connections = {}, SurfaceGuis = {} }
+	table.insert(ActivePairs, pairData)
+
+	local entryPos = (hrp.CFrame * CFrame.new(0, 1.2, -6.5)).Position
+	local entryCFrame = CFrame.lookAt(entryPos, Vector3.new(hrp.Position.X, entryPos.Y, hrp.Position.Z))
+
+	local doorA = CreateSingleTimeDoor(pairFolder, "PlaceEntryDoor", entryCFrame, nil, portalColor, "JUMP: " .. labelTitle, idString, labelColor, pairData)
+
+	local function GetTrueDoorCFrame(door)
+		if door.Shape == Enum.PartType.Cylinder then
+			return door.CFrame * CFrame.Angles(0, math.rad(-90), 0)
+		end
+		return door.CFrame
+	end
+
+	local lastRelZ = nil
+	local teleportTriggered = false
+	local passConn
+
+	passConn = RunService.RenderStepped:Connect(function()
+		if pairData.Closed or not doorA.Parent then
+			if passConn then passConn:Disconnect() end
+			return
+		end
+		if teleportTriggered then return end
+
+		local c = player.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+
+		local halfW = (doorA.Shape == Enum.PartType.Cylinder and doorA.Size.Z or doorA.Size.X) * 0.5 + 0.8
+		local halfH = doorA.Size.Y * 0.5 + 1.2
+		local fromCF = GetTrueDoorCFrame(doorA)
+		local relPos = fromCF:PointToObjectSpace(root.Position)
+
+		local inBounds = math.abs(relPos.X) <= halfW and math.abs(relPos.Y) <= halfH and math.abs(relPos.Z) <= 5.5
+		if not inBounds then
+			lastRelZ = nil
+			return
+		end
+
+		if lastRelZ ~= nil and ((lastRelZ < 0 and relPos.Z >= 0) or (lastRelZ > 0 and relPos.Z <= 0)) then
+			teleportTriggered = true
+			PlaySoundEffect(root, 9118823106, 0.6, 1.35)
+			TriggerLocalTeleportFX(portalColor)
+			pcall(function()
+				TeleportService:Teleport(tonumber(placeId), player)
+			end)
+			task.delay(3, function()
+				teleportTriggered = false
+			end)
+			return
+		end
+
+		lastRelZ = relPos.Z
+	end)
+
+	table.insert(pairData.Connections, passConn)
+	if UpdatePortalCounterUI then UpdatePortalCounterUI() end
+end
 local oldGui = playerGui:FindFirstChild("TVATemPadGui")
 if oldGui then oldGui:Destroy() end
 local screenGui = Instance.new("ScreenGui")
