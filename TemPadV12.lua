@@ -1981,60 +1981,125 @@ miniBtn.Visible = false
 mainFrame.Visible = true
 uiScale.Scale = ConfigData.UiScale
 end)
-quickPosBtn.MouseButton1Click:Connect(function()
-PlaySoundEffect(playerGui, 6895079853, 0.4, 1.15)
-local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-if hrp then
-local p = hrp.Position
-coordBox.Text = string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
-end
+clickPosBtn.MouseButton1Click:Connect(function()
+	PlaySoundEffect(playerGui, 6895079853, 0.4, 1.15)
+	isPickingPos = not isPickingPos
+	ApplyAllVisualStyles()
 end)
+
+placeModeBtn.MouseButton1Click:Connect(function()
+	PlaySoundEffect(playerGui, 6895079853, 0.4, 1.2)
+	isPlaceMode = not isPlaceMode
+	ApplyAllVisualStyles()
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if not isPickingPos or gameProcessed then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local ray = cam:ViewportPointToRay(input.Position.X, input.Position.Y)
+		local rayParams = RaycastParams.new()
+		rayParams.FilterType = Enum.RaycastFilterType.Exclude
+		local ignoreList = { PortalsRoot }
+		if player.Character then table.insert(ignoreList, player.Character) end
+		rayParams.FilterDescendantsInstances = ignoreList
+
+		local result = workspace:Raycast(ray.Origin, ray.Direction * 2500, rayParams)
+		if result then
+			local pos = result.Position
+			coordBox.Text = string.format("%.1f, %.1f, %.1f", pos.X, pos.Y, pos.Z)
+			PlaySoundEffect(playerGui, 6895079853, 0.5, 1.3)
+			isPickingPos = false
+			ApplyAllVisualStyles()
+		end
+	end
+end)
+
 openDoorBtn.MouseButton1Click:Connect(function()
-local x, y, z = ParseCoords(coordBox.Text)
-if x and y and z then
-local customLabel = wpNameBox.Text:match("^%s*(.-)%s*$")
-OpenTwoWayPortals(x, y, z, customLabel, selectedWpColor)
-else
-PlaySoundEffect(playerGui, 6895079853, 0.4, 0.6)
-openDoorBtn.Text = "INVALID COORDINATES"
-task.delay(1.2, function()
-openDoorBtn.Text = "OPT"
+	local customLabel = wpNameBox.Text:match("^%s*(.-)%s*$")
+	if isPlaceMode then
+		local pid = tonumber(placeIdBox.Text:match("%d+"))
+		if pid and pid > 0 then
+			OpenPlacePortal(pid, customLabel, selectedWpColor)
+		else
+			PlaySoundEffect(playerGui, 6895079853, 0.4, 0.6)
+			openDoorBtn.Text = "INVALID PLACE ID"
+			task.delay(1.2, function()
+				openDoorBtn.Text = "OPT"
+			end)
+		end
+	else
+		local x, y, z = ParseCoords(coordBox.Text)
+		if x and y and z then
+			OpenTwoWayPortals(x, y, z, customLabel, selectedWpColor)
+		else
+			PlaySoundEffect(playerGui, 6895079853, 0.4, 0.6)
+			openDoorBtn.Text = "INVALID COORDINATES"
+			task.delay(1.2, function()
+				openDoorBtn.Text = "OPT"
+			end)
+		end
+	end
 end)
-end
-end)
+
 closeAllBtn.MouseButton1Click:Connect(function()
-PlaySoundEffect(playerGui, 6895079853, 0.4, 0.8)
-CloseAllPortals()
+	PlaySoundEffect(playerGui, 6895079853, 0.4, 0.8)
+	CloseAllPortals()
 end)
+
 addWpBtn.MouseButton1Click:Connect(function()
-local x, y, z = ParseCoords(coordBox.Text)
-if not x then
-local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-if hrp then
-x, y, z = hrp.Position.X, hrp.Position.Y, hrp.Position.Z
-end
-end
-if x and y and z then
-PlaySoundEffect(playerGui, 6895079853, 0.5, 1.3)
-local sec = GetCurrentSectionTable()
-local name = wpNameBox.Text:match("^%s*(.-)%s*$")
-if name == "" then
-name = "Location #" .. (#sec.Waypoints + 1)
-end
-table.insert(sec.Waypoints, {
-Name = name,
-X = x,
-Y = y,
-Z = z,
-Color = selectedWpColor
-})
-SaveConfig()
-wpNameBox.Text = ""
-addWpBtn.Text = "SAVED TO " .. sec.Name:upper()
-task.delay(1.3, function()
-addWpBtn.Text = "SAVE WAYPOINT"
-end)
-end
+	local sec = GetCurrentSectionTable()
+	local name = wpNameBox.Text:match("^%s*(.-)%s*$")
+
+	if isPlaceMode then
+		local pid = tonumber(placeIdBox.Text:match("%d+"))
+		if pid and pid > 0 then
+			PlaySoundEffect(playerGui, 6895079853, 0.5, 1.3)
+			if name == "" then
+				name = "Timeline #" .. (#sec.Waypoints + 1)
+			end
+			table.insert(sec.Waypoints, {
+				Name = name,
+				PlaceId = pid,
+				Color = selectedWpColor
+			})
+			SaveConfig()
+			wpNameBox.Text = ""
+			addWpBtn.Text = "SAVED ID TO " .. sec.Name:upper()
+			task.delay(1.3, function()
+				addWpBtn.Text = "SAVE WAYPOINT"
+			end)
+		end
+		return
+	end
+
+	local x, y, z = ParseCoords(coordBox.Text)
+	if not x then
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			x, y, z = hrp.Position.X, hrp.Position.Y, hrp.Position.Z
+		end
+	end
+	if x and y and z then
+		PlaySoundEffect(playerGui, 6895079853, 0.5, 1.3)
+		if name == "" then
+			name = "Location #" .. (#sec.Waypoints + 1)
+		end
+		table.insert(sec.Waypoints, {
+			Name = name,
+			X = x,
+			Y = y,
+			Z = z,
+			Color = selectedWpColor
+		})
+		SaveConfig()
+		wpNameBox.Text = ""
+		addWpBtn.Text = "SAVED TO " .. sec.Name:upper()
+		task.delay(1.3, function()
+			addWpBtn.Text = "SAVE WAYPOINT"
+		end)
+	end
 end)
 addSecBtn.MouseButton1Click:Connect(function()
 local name = newSecInput.Text:match("^%s*(.-)%s*$")
