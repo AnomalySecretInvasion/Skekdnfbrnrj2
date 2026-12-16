@@ -5,6 +5,8 @@ local HttpService = game:GetService("HttpService")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
 
 local player = Players.LocalPlayer
 local backpack = player:WaitForChild("Backpack")
