@@ -1981,18 +1981,24 @@ miniBtn.Visible = false
 mainFrame.Visible = true
 uiScale.Scale = ConfigData.UiScale
 end)
+quickPosBtn.MouseButton1Click:Connect(function()
+	PlaySoundEffect(playerGui, 6895079853, 0.4, 1.15)
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		local p = hrp.Position
+		coordBox.Text = string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
+	end
+end)
 clickPosBtn.MouseButton1Click:Connect(function()
 	PlaySoundEffect(playerGui, 6895079853, 0.4, 1.15)
 	isPickingPos = not isPickingPos
 	ApplyAllVisualStyles()
 end)
-
 placeModeBtn.MouseButton1Click:Connect(function()
 	PlaySoundEffect(playerGui, 6895079853, 0.4, 1.2)
 	isPlaceMode = not isPlaceMode
 	ApplyAllVisualStyles()
 end)
-
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if not isPickingPos or gameProcessed then return end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -2004,7 +2010,6 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		local ignoreList = { PortalsRoot }
 		if player.Character then table.insert(ignoreList, player.Character) end
 		rayParams.FilterDescendantsInstances = ignoreList
-
 		local result = workspace:Raycast(ray.Origin, ray.Direction * 2500, rayParams)
 		if result then
 			local pos = result.Position
@@ -2015,7 +2020,6 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		end
 	end
 end)
-
 openDoorBtn.MouseButton1Click:Connect(function()
 	local customLabel = wpNameBox.Text:match("^%s*(.-)%s*$")
 	if isPlaceMode then
@@ -2042,16 +2046,13 @@ openDoorBtn.MouseButton1Click:Connect(function()
 		end
 	end
 end)
-
 closeAllBtn.MouseButton1Click:Connect(function()
 	PlaySoundEffect(playerGui, 6895079853, 0.4, 0.8)
 	CloseAllPortals()
 end)
-
 addWpBtn.MouseButton1Click:Connect(function()
 	local sec = GetCurrentSectionTable()
 	local name = wpNameBox.Text:match("^%s*(.-)%s*$")
-
 	if isPlaceMode then
 		local pid = tonumber(placeIdBox.Text:match("%d+"))
 		if pid and pid > 0 then
@@ -2073,7 +2074,6 @@ addWpBtn.MouseButton1Click:Connect(function()
 		end
 		return
 	end
-
 	local x, y, z = ParseCoords(coordBox.Text)
 	if not x then
 		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
