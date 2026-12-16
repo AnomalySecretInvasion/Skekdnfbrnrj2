@@ -355,59 +355,143 @@ end
 end
 end
 local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pairData)
-if not ConfigData.ViewportPortal then return end
-if not corePart or not corePart.Parent then return end
-local radius = ConfigData.ViewportRadius or 65
-local maxParts = 160
-local faces = { Enum.NormalId.Front, Enum.NormalId.Back }
-for _, face in ipairs(faces) do
-local sg = Instance.new("SurfaceGui")sg.Name = "PortalViewport" .. face.Name
-sg.Adornee = corePart
-sg.Face = face
-sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-sg.PixelsPerStud = 35
-sg.LightInfluence = 0
-sg.AlwaysOnTop = false
-sg.Parent = ViewportGuiFolder
-if pairData and pairData.SurfaceGuis then
-table.insert(pairData.SurfaceGuis, sg)
-end
+	if not ConfigData.ViewportPortal then return end
+	if not corePart or not corePart.Parent then return end
+	local radius = ConfigData.ViewportRadius or 65
+	local maxParts = 280
+	local maxChars = 5
+	local faces = { Enum.NormalId.Front, Enum.NormalId.Back }
+	local isCylinder = (corePart.Shape == Enum.PartType.Cylinder)
+	local baseDoorCFrame = isCylinder and (corePart.CFrame * CFrame.Angles(0, math.rad(-90), 0)) or corePart.CFrame
+	local baseTargetCFrame = isCylinder and (targetCFrame * CFrame.Angles(0, math.rad(-90), 0)) or targetCFrame
+	for _, face in ipairs(faces) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "PortalViewport" .. face.Name
+		sg.Adornee = corePart
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 42
+		sg.LightInfluence = 0
+		sg.AlwaysOnTop = false
+		sg.Parent = ViewportGuiFolder
+		if pairData and pairData.SurfaceGuis then
+			table.insert(pairData.SurfaceGuis, sg)
+		end
 		local vp = Instance.new("ViewportFrame")
 		vp.Size = UDim2.new(1, 0, 1, 0)
-		vp.BackgroundTransparency = 1
+		vp.BackgroundColor3 = Lighting.OutdoorAmbient
+		vp.BackgroundTransparency = 0.15
+		vp.Ambient = Lighting.Ambient
+		vp.LightColor = Lighting.ColorShift_Top
+		vp.LightDirection = Lighting:GetSunDirection()
 		vp.Parent = sg
-local shape = ConfigData.PortalShape or "TVA Door"
-if shape == "Doctor Strange" or shape == "Rick & Morty" or shape == "Stargate" or shape == "Black Hole" or shape == "Eye of Sauron" or shape == "Arc Reactor" or shape == "Solar Eclipse" or shape == "Vortex Ring" or shape == "Clockwork" or shape == "Cyber Hex" or shape == "Octagon" or shape == "Pentagon" or shape == "Crystal Diamond" or shape == "Heart Rift" then
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = vp
-elseif shape == "Gothic Arch" or shape == "Keyhole" or shape == "Tombstone" or shape == "Shield Gate" then
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.45, 0)
-	corner.Parent = vp
-end
-local worldModel = Instance.new("WorldModel")
-worldModel.Parent = vp
-local cam = Instance.new("Camera")
-cam.FieldOfView = 70
-local lookDir = (face == Enum.NormalId.Front) and CFrame.Angles(0, math.pi, 0) or CFrame.new()
-cam.CFrame = targetCFrame * lookDir * CFrame.new(0, 1.5, -2)
-cam.Parent = vp
-vp.CurrentCamera = cam
-local count = 0
-local origin = targetCFrame.Position
-for _, obj in ipairs(workspace:GetDescendants()) do
-if count >= maxParts then break end
-if obj:IsA("BasePart") and obj.Anchored and obj.Transparency < 0.9 and not obj:IsDescendantOf(PortalsRoot) then
-if (obj.Position - origin).Magnitude <= radius and obj.Size.Magnitude >= 2 then
-local clone = obj:Clone()
-clone:ClearAllChildren()
-clone.Parent = worldModel
-count = count + 1
-end
-end
-end
-end
+		local shape = ConfigData.PortalShape or "TVA Door"
+		if shape == "Doctor Strange" or shape == "Rick & Morty" or shape == "Stargate" or shape == "Black Hole" or shape == "Eye of Sauron" or shape == "Arc Reactor" or shape == "Solar Eclipse" or shape == "Vortex Ring" or shape == "Clockwork" or shape == "Cyber Hex" or shape == "Octagon" or shape == "Pentagon" or shape == "Crystal Diamond" or shape == "Heart Rift" then
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(1, 0)
+			corner.Parent = vp
+		elseif shape == "Gothic Arch" or shape == "Keyhole" or shape == "Tombstone" or shape == "Shield Gate" then
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.45, 0)
+			corner.Parent = vp
+		end
+		local worldModel = Instance.new("WorldModel")
+		worldModel.Parent = vp
+		local cam = Instance.new("Camera")
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+		local count = 0
+		local origin = baseTargetCFrame.Position
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if count >= maxParts then break end
+			if obj:IsA("BasePart") and obj.Anchored and obj.Transparency < 0.95 and not obj:IsDescendantOf(PortalsRoot) then
+				if (obj.Position - origin).Magnitude <= radius and obj.Size.Magnitude >= 1.5 then
+					local clone = obj:Clone()
+					clone:ClearAllChildren()
+					clone.Parent = worldModel
+					count = count + 1
+				end
+			end
+		end
+		local trackedChars = {}
+		local function ClearCharClone(charModel)
+			local data = trackedChars[charModel]
+			if data then
+				if data.Folder then data.Folder:Destroy() end
+				trackedChars[charModel] = nil
+			end
+		end
+		local function SyncCharacters()
+			local activeCount = 0
+			local seen = {}
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if activeCount >= maxChars then break end
+				local char = plr.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if char and hrp and (hrp.Position - origin).Magnitude <= radius then
+					seen[char] = true
+					activeCount = activeCount + 1
+					local entry = trackedChars[char]
+					if not entry then
+						local charFolder = Instance.new("Folder")
+						charFolder.Name = "CharProxy"
+						charFolder.Parent = worldModel
+						local partMap = {}
+						for _, part in ipairs(char:GetChildren()) do
+							if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" and part.Transparency < 1 then
+								local pClone = part:Clone()
+								pClone:ClearAllChildren()
+								pClone.Anchored = true
+								pClone.CanCollide = false
+								pClone.Parent = charFolder
+								partMap[part] = pClone
+							end
+						end
+						entry = { Folder = charFolder, Parts = partMap }
+						trackedChars[char] = entry
+					end
+					for origPart, clonePart in pairs(entry.Parts) do
+						if origPart and origPart.Parent then
+							clonePart.CFrame = origPart.CFrame
+						end
+					end
+				end
+			end
+			for charModel, _ in pairs(trackedChars) do
+				if not seen[charModel] or not charModel.Parent then
+					ClearCharClone(charModel)
+				end
+			end
+		end
+		local flipRot = (face == Enum.NormalId.Front) and CFrame.Angles(0, math.pi, 0) or CFrame.new()
+		local lastCharUpdate = 0
+		local parallaxConn
+		parallaxConn = RunService.RenderStepped:Connect(function()
+			if not corePart or not corePart.Parent or (pairData and pairData.Closed) then
+				if parallaxConn then parallaxConn:Disconnect() end
+				return
+			end
+			local realCam = workspace.CurrentCamera
+			if not realCam then return end
+			local dist = (realCam.CFrame.Position - baseDoorCFrame.Position).Magnitude
+			if dist > 120 then
+				sg.Enabled = false
+				return
+			end
+			sg.Enabled = true
+			cam.FieldOfView = realCam.FieldOfView
+			local relCFrame = baseDoorCFrame:ToObjectSpace(realCam.CFrame)
+			cam.CFrame = baseTargetCFrame * flipRot * relCFrame
+			local now = tick()
+			if now - lastCharUpdate >= 0.04 then
+				lastCharUpdate = now
+				SyncCharacters()
+			end
+		end)
+		if pairData and pairData.Connections then
+			table.insert(pairData.Connections, parallaxConn)
+		end
+	end
 end
 local function CreateDoorBillboard(adorneePart, labelText, coordText, labelColor)
 local bb = Instance.new("BillboardGui")
