@@ -358,8 +358,8 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 	if not ConfigData.ViewportPortal or not targetCFrame then return end
 	if not corePart or not corePart.Parent then return end
 	local radius = ConfigData.ViewportRadius or 65
-	local maxParts = 280
-	local maxChars = 5
+	local maxParts = 500
+	local maxChars = 4
 	local isCylinder = (corePart.Shape == Enum.PartType.Cylinder)
 	local faces = isCylinder and { Enum.NormalId.Right, Enum.NormalId.Left } or { Enum.NormalId.Front, Enum.NormalId.Back }
 	local baseDoorCFrame = isCylinder and (corePart.CFrame * CFrame.Angles(0, math.rad(-90), 0)) or corePart.CFrame
@@ -370,7 +370,7 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 		sg.Adornee = corePart
 		sg.Face = face
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		sg.PixelsPerStud = 70
+		sg.PixelsPerStud = 60
 		sg.LightInfluence = 0
 		sg.AlwaysOnTop = false
 		sg.Parent = ViewportGuiFolder
@@ -580,7 +580,7 @@ bb.Adornee = adorneePart
 bb.Size = UDim2.new(0, 220, 0, 54)
 bb.StudsOffset = Vector3.new(0, 5.4, 0)
 bb.AlwaysOnTop = true
-bb.MaxDistance = 180
+bb.MaxDistance = 120
 bb.Enabled = ConfigData.ShowBillboard
 bb.Parent = adorneePart
 local bg = Instance.new("Frame")
