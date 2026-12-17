@@ -445,14 +445,24 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 				end
 			end
 		end
+				local origin = baseTargetCFrame.Position
+		local overlapParams = OverlapParams.new()
+		overlapParams.FilterType = Enum.RaycastFilterType.Exclude
+		overlapParams.FilterDescendantsInstances = { PortalsRoot }
+
+		local nearbyParts = workspace:GetPartBoundsInRadius(origin, radius, overlapParams)
 		local count = 0
-		local origin = baseTargetCFrame.Position
-		for _, obj in ipairs(workspace:GetDescendants()) do
+
+		for _, obj in ipairs(nearbyParts) do
 			if count >= maxParts then break end
-			if obj:IsA("BasePart") and obj.Anchored and obj.Transparency < 0.95 and not obj:IsDescendantOf(PortalsRoot) then
-				if (obj.Position - origin).Magnitude <= radius and obj.Size.Magnitude >= 1.5 then
+			if obj:IsA("BasePart") and obj.Anchored and obj.Transparency < 0.95 then
+				if not obj.Parent:FindFirstChildOfClass("Humanoid") and not obj.Parent:IsA("Accessory") then
 					local clone = obj:Clone()
-					clone:ClearAllChildren()
+					for _, child in ipairs(clone:GetChildren()) do
+						if not (child:IsA("SpecialMesh") or child:IsA("Decal") or child:IsA("Texture") or child:IsA("SurfaceAppearance")) then
+							child:Destroy()
+						end
+					end
 					clone.Parent = worldModel
 					count = count + 1
 				end
@@ -462,10 +472,11 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 		local function ClearCharClone(charModel)
 			local data = trackedChars[charModel]
 			if data then
-				if data.Folder then data.Folder:Destroy() end
+				if data.Model then data.Model:Destroy() end
 				trackedChars[charModel] = nil
 			end
 		end
+
 		local function SyncCharacters()
 			local activeCount = 0
 			local seen = {}
@@ -478,26 +489,53 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 					activeCount = activeCount + 1
 					local entry = trackedChars[char]
 					if not entry then
-						local charFolder = Instance.new("Folder")
-						charFolder.Name = "CharProxy"
-						charFolder.Parent = worldModel
-						local partMap = {}
-						for _, part in ipairs(char:GetChildren()) do
-							if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" and part.Transparency < 1 then
-								local pClone = part:Clone()
-								pClone:ClearAllChildren()
-								pClone.Anchored = true
-								pClone.CanCollide = false
-								pClone.Parent = charFolder
-								partMap[part] = pClone
+						local prevArchivable = char.Archivable
+						char.Archivable = true
+						local charClone = char:Clone()
+						char.Archivable = prevArchivable
+
+						if charClone then
+							charClone.Name = "CharProxy_" .. plr.Name
+							local partMap = {}
+
+							for _, desc in ipairs(charClone:GetDescendants()) do
+								if desc:IsA("Script") or desc:IsA("LocalScript") or desc:IsA("Sound") or desc:IsA("BillboardGui") or desc:IsA("ForceField") then
+									desc:Destroy()
+								elseif desc:IsA("BasePart") then
+									desc.Anchored = true
+									desc.CanCollide = false
+									if desc.Name == "HumanoidRootPart" then
+										desc.Transparency = 1
+									end
+								end
 							end
+
+							for _, origPart in ipairs(char:GetDescendants()) do
+								if origPart:IsA("BasePart") then
+									local targetParent = (origPart.Parent == char) and charClone or charClone:FindFirstChild(origPart.Parent.Name)
+									local clonedPart = targetParent and targetParent:FindFirstChild(origPart.Name)
+									if clonedPart and clonedPart:IsA("BasePart") then
+										partMap[origPart] = clonedPart
+									end
+								end
+							end
+
+							local hum = charClone:FindFirstChildOfClass("Humanoid")
+							if hum then
+								hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+							end
+
+							charClone.Parent = worldModel
+							entry = { Model = charClone, Parts = partMap }
+							trackedChars[char] = entry
 						end
-						entry = { Folder = charFolder, Parts = partMap }
-						trackedChars[char] = entry
 					end
-					for origPart, clonePart in pairs(entry.Parts) do
-						if origPart and origPart.Parent then
-							clonePart.CFrame = origPart.CFrame
+
+					if entry then
+						for origPart, clonePart in pairs(entry.Parts) do
+							if origPart and origPart.Parent and clonePart and clonePart.Parent then
+								clonePart.CFrame = origPart.CFrame
+							end
 						end
 					end
 				end
