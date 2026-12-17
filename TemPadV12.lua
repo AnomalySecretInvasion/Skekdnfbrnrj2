@@ -935,7 +935,7 @@ core.CanCollide = false
 core.Shape = coreShape
 core.Material = Enum.Material.ForceField
 core.Color = portalColor
-core.Transparency = 0.32
+core.Transparency = 0.88
 core.Size = Vector3.new(0.1, 0.1, 0.1)
 core.CFrame = (coreShape == Enum.PartType.Cylinder) and (doorCFrame * CFrame.Angles(0, math.rad(90), 0)) or doorCFrame
 core.Parent = model
