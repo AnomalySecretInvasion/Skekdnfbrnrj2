@@ -379,11 +379,18 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 		end
 		local vp = Instance.new("ViewportFrame")
 		vp.Size = UDim2.new(1, 0, 1, 0)
-		vp.BackgroundColor3 = Lighting.OutdoorAmbient
-		vp.BackgroundTransparency = 0.15
-		vp.Ambient = Lighting.Ambient
-		vp.LightColor = Lighting.ColorShift_Top
-		vp.LightDirection = Lighting:GetSunDirection()
+		local clock = Lighting.ClockTime
+if clock >= 6 and clock <= 18 then
+	vp.BackgroundColor3 = Color3.fromRGB(115, 175, 235)
+	vp.Ambient = Color3.fromRGB(190, 195, 205)
+	vp.LightColor = Color3.fromRGB(255, 250, 240)
+else
+	vp.BackgroundColor3 = Color3.fromRGB(15, 20, 38)
+	vp.Ambient = Color3.fromRGB(115, 125, 150)
+	vp.LightColor = Color3.fromRGB(165, 180, 215)
+end
+vp.LightDirection = Vector3.new(-1, -1, -1)
+vp.BackgroundTransparency = 0
 		vp.Parent = sg
 		local shape = ConfigData.PortalShape or "TVA Door"
 		if shape == "Doctor Strange" or shape == "Rick & Morty" or shape == "Stargate" or shape == "Black Hole" or shape == "Eye of Sauron" or shape == "Arc Reactor" or shape == "Solar Eclipse" or shape == "Vortex Ring" or shape == "Clockwork" or shape == "Cyber Hex" or shape == "Octagon" or shape == "Pentagon" or shape == "Crystal Diamond" or shape == "Heart Rift" then
@@ -400,13 +407,6 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 		local cam = Instance.new("Camera")
 		cam.Parent = vp
 		vp.CurrentCamera = cam
-		local clock = Lighting.ClockTime
-		if clock >= 6 and clock <= 18 then
-			vp.BackgroundColor3 = Color3.fromRGB(115, 175, 235)
-		else
-			vp.BackgroundColor3 = Color3.fromRGB(15, 20, 38)
-		end
-		vp.BackgroundTransparency = 0
 		local skyBoxFolder = Instance.new("Model")
 		skyBoxFolder.Name = "ViewportSky"
 		skyBoxFolder.Parent = worldModel
