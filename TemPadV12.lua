@@ -370,7 +370,7 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 		sg.Adornee = corePart
 		sg.Face = face
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		sg.PixelsPerStud = 42
+		sg.PixelsPerStud = 70
 		sg.LightInfluence = 0
 		sg.AlwaysOnTop = false
 		sg.Parent = ViewportGuiFolder
