@@ -1590,10 +1590,10 @@ placeContainer.Position = UDim2.new(0.5, 4, 0, 326)
 placeContainer.BackgroundTransparency = 1
 placeContainer.Parent = homePage
 local placeIdBox = Instance.new("TextBox")
-placeIdBox.Size = UDim2.new(0.8, -4, 1, 0)
+placeIdBox.Size = UDim2.new(0.56, -4, 1, 0)
 placeIdBox.Position = UDim2.new(0, 0, 0, 0)
 placeIdBox.BackgroundColor3 = Color3.fromRGB(35, 26, 20)
-placeIdBox.PlaceholderText = "Place ID..."
+placeIdBox.PlaceholderText = "ID or Game Name..."
 placeIdBox.Text = ""
 placeIdBox.Font = Enum.Font.Code
 placeIdBox.TextSize = 11
@@ -1601,6 +1601,16 @@ placeIdBox.TextColor3 = Color3.fromRGB(255, 232, 205)
 placeIdBox.ClearTextOnFocus = false
 placeIdBox.Parent = placeContainer
 Instance.new("UICorner", placeIdBox).CornerRadius = UDim.new(0, 5)
+local searchPlaceBtn = Instance.new("TextButton")
+searchPlaceBtn.Size = UDim2.new(0.24, -4, 1, 0)
+searchPlaceBtn.Position = UDim2.new(0.56, 0, 0, 0)
+searchPlaceBtn.BackgroundColor3 = Color3.fromRGB(35, 26, 20)
+searchPlaceBtn.Text = "FIND"
+searchPlaceBtn.Font = Enum.Font.Code
+searchPlaceBtn.TextSize = 10
+searchPlaceBtn.TextColor3 = Color3.fromRGB(255, 232, 205)
+searchPlaceBtn.Parent = placeContainer
+Instance.new("UICorner", searchPlaceBtn).CornerRadius = UDim.new(0, 5)
 local placeModeBtn = Instance.new("TextButton")
 placeModeBtn.Size = UDim2.new(0.2, 0, 1, 0)
 placeModeBtn.Position = UDim2.new(0.8, 0, 0, 0)
@@ -1612,6 +1622,51 @@ local placeIndicatorStroke = Instance.new("UIStroke")
 placeIndicatorStroke.Color = HexToColor3(ConfigData.PortalColorHex)
 placeIndicatorStroke.Thickness = 1.5
 placeIndicatorStroke.Parent = placeModeBtn
+local searchResultsFrame = Instance.new("Frame")
+searchResultsFrame.Size = UDim2.new(1, 0, 0, 195)
+searchResultsFrame.Position = UDim2.new(0, 0, 0, 126)
+searchResultsFrame.BackgroundColor3 = Color3.fromRGB(20, 15, 12)
+searchResultsFrame.Visible = false
+searchResultsFrame.ZIndex = 30
+searchResultsFrame.Parent = homePage
+Instance.new("UICorner", searchResultsFrame).CornerRadius = UDim.new(0, 8)
+local searchStroke = Instance.new("UIStroke", searchResultsFrame)
+searchStroke.Color = HexToColor3(ConfigData.PortalColorHex)
+searchStroke.Thickness = 1.5
+local searchHeader = Instance.new("TextLabel")
+searchHeader.Size = UDim2.new(1, -40, 0, 24)
+searchHeader.Position = UDim2.new(0, 10, 0, 4)
+searchHeader.BackgroundTransparency = 1
+searchHeader.Text = "GLOBAL PLACE SEARCH"
+searchHeader.Font = Enum.Font.Code
+searchHeader.TextSize = 11
+searchHeader.TextColor3 = Color3.new(1, 1, 1)
+searchHeader.TextXAlignment = Enum.TextXAlignment.Left
+searchHeader.ZIndex = 31
+searchHeader.Parent = searchResultsFrame
+local closeSearchBtn = Instance.new("TextButton")
+closeSearchBtn.Size = UDim2.new(0, 24, 0, 20)
+closeSearchBtn.Position = UDim2.new(1, -30, 0, 6)
+closeSearchBtn.BackgroundColor3 = Color3.fromRGB(140, 35, 35)
+closeSearchBtn.Text = "X"
+closeSearchBtn.Font = Enum.Font.Code
+closeSearchBtn.TextSize = 11
+closeSearchBtn.TextColor3 = Color3.new(1, 1, 1)
+closeSearchBtn.ZIndex = 31
+closeSearchBtn.Parent = searchResultsFrame
+Instance.new("UICorner", closeSearchBtn).CornerRadius = UDim.new(0, 4)
+local searchScroll = Instance.new("ScrollingFrame")
+searchScroll.Size = UDim2.new(1, -16, 1, -36)
+searchScroll.Position = UDim2.new(0, 8, 0, 30)
+searchScroll.BackgroundColor3 = Color3.fromRGB(28, 22, 18)
+searchScroll.BorderSizePixel = 0
+searchScroll.ScrollBarThickness = 4
+searchScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+searchScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+searchScroll.ZIndex = 31
+searchScroll.Parent = searchResultsFrame
+Instance.new("UICorner", searchScroll).CornerRadius = UDim.new(0, 6)
+Instance.new("UIListLayout", searchScroll).Padding = UDim.new(0, 4)
 local shapeOptionButtons = {}
 local function ApplyAllVisualStyles()
 local theme = GetCurrentTheme()
@@ -1641,6 +1696,12 @@ clickPosBtn.TextColor3 = isPickingPos and accentC or textC
 clickPosBtn.Text = isPickingPos and "CLICK POS: ON" or "CLICK POS: OFF"
 placeIdBox.BackgroundColor3 = panelC
 placeIdBox.TextColor3 = textC
+searchPlaceBtn.BackgroundColor3 = panelC
+searchPlaceBtn.TextColor3 = accentC
+searchResultsFrame.BackgroundColor3 = bgC
+searchStroke.Color = accentC
+searchHeader.TextColor3 = accentC
+searchScroll.BackgroundColor3 = panelC
 placeModeBtn.BackgroundColor3 = isPlaceMode and accentC or bgC
 placeIndicatorStroke.Color = accentC
 radiusRow.BackgroundColor3 = panelC
@@ -1843,6 +1904,55 @@ return nums[1], nums[2], nums[3]
 end
 return nil
 end
+
+local function SearchRobloxPlaces(queryText)
+	if not queryText or queryText:match("^%s*$") == "" then return {} end
+	
+	local encoded = HttpService:UrlEncode(queryText)
+	local sessionId = HttpService:GenerateGUID(false)
+	local protocol = "https://"
+	local domain = "apis." .. "roblox" .. ".com"
+	local path = "/search-api/omni-search?searchQuery="
+	local url = protocol .. domain .. path .. encoded .. "&sessionId=" .. sessionId .. "&pageType=all"
+	local rawResponse = nil
+	local reqFunc = (syn and syn.request) or (http and http.request) or http_request or request
+	pcall(function()
+		if reqFunc then
+			local res = reqFunc({ Url = url, Method = "GET" })
+			if res and res.Success then
+				rawResponse = res.Body
+			end
+		else
+			rawResponse = game:HttpGet(url)
+		end
+	end)
+	
+	if not rawResponse then return {} end
+	
+	local ok, data = pcall(function()
+		return HttpService:JSONDecode(rawResponse)
+	end)
+	
+	local results = {}
+	if ok and type(data) == "table" and type(data.searchResults) == "table" then
+		for _, group in ipairs(data.searchResults) do
+			if type(group.contents) == "table" then
+				for _, item in ipairs(group.contents) do
+					if item.rootPlaceId and item.name then
+						table.insert(results, {
+							Name = item.name,
+							PlaceId = item.rootPlaceId,
+							Players = item.playerCount or 0
+						})
+					end
+				end
+			end
+		end
+	end
+	
+	return results
+end
+
 local RenderAccordion
 RenderAccordion = function()
 local theme = GetCurrentTheme()
@@ -2077,10 +2187,19 @@ placeModeBtn.MouseButton1Click:Connect(function()
 	isPlaceMode = not isPlaceMode
 	ApplyAllVisualStyles()
 end)
+closeSearchBtn.MouseButton1Click:Connect(function()
+	PlaySoundEffect(playerGui, 6895079853, 0.4, 0.9)
+	searchResultsFrame.Visible = false
+end)
+searchPlaceBtn.MouseButton1Click:Connect(RunPlaceSearch)
+placeIdBox.FocusLost:Connect(function(enterPressed)
+	if enterPressed and tonumber(placeIdBox.Text) == nil then
+		RunPlaceSearch()
+	end
+end)
 local mouse = player:GetMouse()
 mouse.Button1Down:Connect(function()
 	if not isPickingPos then return end
-
 	mouse.TargetFilter = PortalsRoot
 	if mouse.Target then
 		local pos = mouse.Hit.Position
