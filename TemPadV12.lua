@@ -249,7 +249,7 @@ if player.Character then
 end
 local tool = Instance.new("Tool")
 tool.Name = "TVA TemPad"
-tool.ToolTip = "TVA Timeline Pad"
+tool.ToolTip = "TVA Temportal Pad - Most advanced portal system"
 tool.CanBeDropped = false
 tool.RequiresHandle = true
 local handle = Instance.new("Part")
@@ -400,12 +400,11 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 		local cam = Instance.new("Camera")
 		cam.Parent = vp
 		vp.CurrentCamera = cam
-				-- Подтягиваем цвет фона под время суток (на случай если Sky не найден)
 		local clock = Lighting.ClockTime
 		if clock >= 6 and clock <= 18 then
-			vp.BackgroundColor3 = Color3.fromRGB(115, 175, 235) -- Дневное голубое небо
+			vp.BackgroundColor3 = Color3.fromRGB(115, 175, 235)
 		else
-			vp.BackgroundColor3 = Color3.fromRGB(15, 20, 38) -- Ночное небо
+			vp.BackgroundColor3 = Color3.fromRGB(15, 20, 38)
 		end
 		vp.BackgroundTransparency = 0
 		local skyBoxFolder = Instance.new("Model")
@@ -437,7 +436,6 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 					)
 					wall.CFrame = CFrame.new(baseTargetCFrame.Position) * f.Offset
 					wall.Parent = skyBoxFolder
-
 					local decal = Instance.new("Decal")
 					decal.Face = f.Face
 					decal.Texture = f.Tex
@@ -449,10 +447,8 @@ local function PopulateOptimizedViewport(corePart, targetCFrame, portalColor, pa
 		local overlapParams = OverlapParams.new()
 		overlapParams.FilterType = Enum.RaycastFilterType.Exclude
 		overlapParams.FilterDescendantsInstances = { PortalsRoot }
-
 		local nearbyParts = workspace:GetPartBoundsInRadius(origin, radius, overlapParams)
 		local count = 0
-
 		for _, obj in ipairs(nearbyParts) do
 			if count >= maxParts then break end
 			if obj:IsA("BasePart") and obj.Anchored and obj.Transparency < 0.95 then
