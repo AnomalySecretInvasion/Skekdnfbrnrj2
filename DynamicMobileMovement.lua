@@ -482,7 +482,6 @@ end
 end)
 createOptionRow(6,"Fix Button","Off",function(btn)
 config.lockButtonEnabled=not config.lockButtonEnabled
-config.lockButtonEnabled=not config.lockButtonEnabled
 btn.Text=config.lockButtonEnabled and"On"or"Off"
 lockButton.Visible=config.lockButtonEnabled
 if not config.lockButtonEnabled then
