@@ -39,13 +39,13 @@ local hideGeneration=0
 local gui=Instance.new("ScreenGui")
 gui.Name="DynamicThumbstickCore"
 gui.ResetOnSpawn=false
-gui.IgnoreGuiInset=true
+gui.IgnoreGuiInset=false
 gui.DisplayOrder=-1
 gui.Parent=targetRoot
 local overlayGui=Instance.new("ScreenGui")
 overlayGui.Name="MovementCustomizeCoreOverlay"
 overlayGui.ResetOnSpawn=false
-overlayGui.IgnoreGuiInset=true
+overlayGui.IgnoreGuiInset=false
 overlayGui.DisplayOrder=100
 overlayGui.Parent=targetRoot
 local touchZone=Instance.new("Frame")
@@ -184,7 +184,7 @@ local function setFixedOrigin()
 local vp=camera.ViewportSize
 local x=config.fixedPos.X.Offset
 local y=vp.Y+config.fixedPos.Y.Offset
-originPos=Vector2.new(x,y)
+state.originPos=Vector2.new(x,y)
 startRing.Position=UDim2.fromOffset(x,y)
 outerRing.Position=UDim2.fromOffset(x,y)
 end
@@ -208,13 +208,13 @@ local springInfo=TweenInfo.new(0.24,Enum.EasingStyle.Back,Enum.EasingDirection.O
 local fadeInfo=TweenInfo.new(0.24,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
 if config.mode=="Fixed"then
 setFixedOrigin()
-playTween(outerRing,springInfo,{Position=UDim2.fromOffset(originPos.X,originPos.Y)})
+playTween(outerRing,springInfo,{Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y)})
 line.Visible=false
 return
 end
-playTween(outerRing,springInfo,{Position=UDim2.fromOffset(originPos.X,originPos.Y),BackgroundTransparency=1})
+playTween(outerRing,springInfo,{Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y),BackgroundTransparency=1})
 if line.Visible then
-playTween(line,springInfo,{Position=UDim2.fromOffset(originPos.X,originPos.Y),Size=UDim2.fromOffset(0,3),BackgroundTransparency=1})
+playTween(line,springInfo,{Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y),Size=UDim2.fromOffset(0,3),BackgroundTransparency=1})
 end
 playTween(startRing,fadeInfo,{BackgroundTransparency=1})
 playTween(outerStroke,fadeInfo,{Transparency=1})
@@ -240,13 +240,13 @@ local world=(fwd*-state.moveVector.Y)+(rgt*state.moveVector.X)
 state.lockedWorldDir=world.Magnitude>0 and world.Unit or fwd
 end
 local function updateStick(currentPos)
-local delta=currentPos-originPos
+local delta=currentPos-state.originPos
 local dist=delta.Magnitude
 local clamped=dist>maxDrag and(delta.Unit*maxDrag)or delta
-local visualPos=originPos+clamped
+local visualPos=state.originPos+clamped
 outerRing.Position=UDim2.fromOffset(visualPos.X,visualPos.Y)
 if dist>4 then
-local mid=(originPos+visualPos)/2
+local mid=(state.originPos+visualPos)/2
 line.Visible=true
 line.Size=UDim2.fromOffset(clamped.Magnitude,3)
 line.Position=UDim2.fromOffset(mid.X,mid.Y)
@@ -275,20 +275,20 @@ end
 return false
 end
 do
-local draggingBtn=false
+local dragInput=nil
 local dragStart=Vector2.zero
 local startBtnPos=UDim2.new()
 local moved=false
 lockButton.InputBegan:Connect(function(input)
-if input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1 then
-draggingBtn=true
+if dragInput==nil and(input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1)then
+dragInput=input
 moved=false
 dragStart=Vector2.new(input.Position.X,input.Position.Y)
 startBtnPos=lockButton.Position
 end
 end)
 UserInputService.InputChanged:Connect(function(input)
-if draggingBtn and(input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseMovement)then
+if input==dragInput then
 local delta=Vector2.new(input.Position.X,input.Position.Y)-dragStart
 if delta.Magnitude>6 then
 moved=true
@@ -298,8 +298,8 @@ end
 end
 end)
 UserInputService.InputEnded:Connect(function(input)
-if draggingBtn and(input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1)then
-draggingBtn=false
+if input==dragInput then
+dragInput=nil
 if not moved and state.autoRunActive then
 state.autoRunLocked=not state.autoRunLocked
 if state.autoRunLocked then
@@ -326,9 +326,9 @@ end
 state.activeInput=input
 state.holdTimer=0
 if config.mode=="Dynamic"then
-originPos=pos
-startRing.Position=UDim2.fromOffset(originPos.X,originPos.Y)
-outerRing.Position=UDim2.fromOffset(originPos.X,originPos.Y)
+state.originPos=pos
+startRing.Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y)
+outerRing.Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y)
 else
 setFixedOrigin()
 end
@@ -370,7 +370,7 @@ titleLabel.Size=UDim2.new(1,-50,0,44)
 titleLabel.Position=UDim2.new(0,16,0,0)
 titleLabel.BackgroundTransparency=1
 titleLabel.Text="Movement Customize"
-titleLabel.Font=Enum.Font.BuilderSansBold
+titleLabel.Font=Enum.Font.GothamBold
 titleLabel.TextSize=16
 titleLabel.TextColor3=Color3.fromRGB(247,247,248)
 titleLabel.TextXAlignment=Enum.TextXAlignment.Left
@@ -381,7 +381,7 @@ closeBtn.Position=UDim2.new(1,-36,0,8)
 closeBtn.BackgroundColor3=Color3.fromRGB(45,48,52)
 closeBtn.BackgroundTransparency=0.25
 closeBtn.Text="✕"
-closeBtn.Font=Enum.Font.BuilderSansBold
+closeBtn.Font=Enum.Font.GothamBold
 closeBtn.TextSize=13
 closeBtn.TextColor3=Color3.fromRGB(220,225,230)
 closeBtn.Parent=menuFrame
@@ -411,7 +411,7 @@ lbl.Size=UDim2.new(0.56,0,1,0)
 lbl.Position=UDim2.new(0,12,0,0)
 lbl.BackgroundTransparency=1
 lbl.Text=labelText
-lbl.Font=Enum.Font.BuilderSansMedium
+lbl.Font=Enum.Font.GothamMedium
 lbl.TextSize=14
 lbl.TextColor3=Color3.fromRGB(235,238,242)
 lbl.TextXAlignment=Enum.TextXAlignment.Left
@@ -422,7 +422,7 @@ btn.Position=UDim2.new(0.60,0,0.5,-14)
 btn.BackgroundColor3=Color3.fromRGB(54,58,64)
 btn.BackgroundTransparency=0.15
 btn.Text=initialValueText
-btn.Font=Enum.Font.BuilderSansBold
+btn.Font=Enum.Font.GothamBold
 btn.TextSize=12
 btn.TextColor3=Color3.fromRGB(255,255,255)
 btn.Parent=row
@@ -482,6 +482,7 @@ end
 end)
 createOptionRow(6,"Fix Button","Off",function(btn)
 config.lockButtonEnabled=not config.lockButtonEnabled
+config.lockButtonEnabled=not config.lockButtonEnabled
 btn.Text=config.lockButtonEnabled and"On"or"Off"
 lockButton.Visible=config.lockButtonEnabled
 if not config.lockButtonEnabled then
@@ -522,7 +523,7 @@ label.Size=UDim2.new(1,-48,1,0)
 label.Position=UDim2.new(0,44,0,0)
 label.BackgroundTransparency=1
 label.Text="Movement Customize"
-label.Font=Enum.Font.BuilderSansMedium
+label.Font=Enum.Font.GothamMedium
 label.TextSize=15
 label.TextColor3=Color3.fromRGB(247,247,248)
 label.TextXAlignment=Enum.TextXAlignment.Left
@@ -579,3 +580,4 @@ if controls and controls.moveFunction then
 controls.moveFunction(player,input3D,relativeToCam)
 end
 end)
+
