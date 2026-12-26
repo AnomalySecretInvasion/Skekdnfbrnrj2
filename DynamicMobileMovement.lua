@@ -198,7 +198,7 @@ end
 state.autoRunActive=false
 state.autoRunLocked=false
 autoBadge.Visible=false
-lockButton.Text="UNLOCK"
+lockButton.Text="Unlock"
 lockBtnStroke.Color=Color3.fromRGB(220,225,230)
 state.moveVector=Vector2.zero
 hideGeneration+=1
