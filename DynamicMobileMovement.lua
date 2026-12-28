@@ -31,7 +31,8 @@ local config = {
 	lockButtonEnabled = false,
 	fixedPos = UDim2.new(0, 115, 1, -135),
 	lockBtnPos = UDim2.new(0, 185, 1, -210),
-	toggleBtnPos = UDim2.new(1, -110, 0, 12)
+	toggleBtnPos = UDim2.new(1, -110, 0, 12),
+	autoRunZonePos = UDim2.new(0, 115, 0.36, 0)
 }
 
 local state = {
@@ -40,8 +41,8 @@ local state = {
 	moveVector = Vector2.zero,
 	autoRunActive = false,
 	autoRunLocked = false,
+	autoRunHovered = false,
 	lockedWorldDir = Vector3.zero,
-	holdTimer = 0,
 	menuOpen = false
 }
 
@@ -82,6 +83,10 @@ startRing.Active = false
 startRing.Parent = gui
 Instance.new("UICorner", startRing).CornerRadius = UDim.new(1, 0)
 
+local startRingScale = Instance.new("UIScale")
+startRingScale.Scale = 0.5
+startRingScale.Parent = startRing
+
 local line = Instance.new("Frame")
 line.AnchorPoint = Vector2.new(0.5, 0.5)
 line.BackgroundColor3 = config.color
@@ -103,6 +108,10 @@ outerRing.Active = false
 outerRing.Parent = gui
 Instance.new("UICorner", outerRing).CornerRadius = UDim.new(1, 0)
 
+local outerRingScale = Instance.new("UIScale")
+outerRingScale.Scale = 0.6
+outerRingScale.Parent = outerRing
+
 local outerStroke = Instance.new("UIStroke")
 outerStroke.Color = config.strokeColor
 outerStroke.Transparency = 1
@@ -120,6 +129,10 @@ thumbKnob.Active = false
 thumbKnob.Parent = outerRing
 Instance.new("UICorner", thumbKnob).CornerRadius = UDim.new(1, 0)
 
+local thumbKnobScale = Instance.new("UIScale")
+thumbKnobScale.Scale = 0.7
+thumbKnobScale.Parent = thumbKnob
+
 local knobStroke = Instance.new("UIStroke")
 knobStroke.Color = config.strokeColor
 knobStroke.Transparency = 1
@@ -130,8 +143,8 @@ local autoBadge = Instance.new("TextLabel")
 autoBadge.Size = UDim2.new(0, 22, 0, 22)
 autoBadge.AnchorPoint = Vector2.new(0.5, 0.5)
 autoBadge.Position = UDim2.new(0.5, 0, 0, -14)
-autoBadge.BackgroundColor3 = Color3.fromRGB(25, 27, 29)
-autoBadge.BackgroundTransparency = 0.25
+autoBadge.BackgroundColor3 = Color3.fromRGB(40, 175, 105)
+autoBadge.BackgroundTransparency = 0.1
 autoBadge.Text = "A"
 autoBadge.Font = Enum.Font.GothamBold
 autoBadge.TextSize = 12
@@ -139,6 +152,39 @@ autoBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 autoBadge.Visible = false
 autoBadge.Parent = outerRing
 Instance.new("UICorner", autoBadge).CornerRadius = UDim.new(1, 0)
+
+local autoRunZone = Instance.new("Frame")
+autoRunZone.Name = "AutoRunSnapZone"
+autoRunZone.Size = UDim2.new(0, 54, 0, 54)
+autoRunZone.AnchorPoint = Vector2.new(0.5, 0.5)
+autoRunZone.Position = config.autoRunZonePos
+autoRunZone.BackgroundColor3 = Color3.fromRGB(24, 26, 30)
+autoRunZone.BackgroundTransparency = 1
+autoRunZone.BorderSizePixel = 0
+autoRunZone.Visible = false
+autoRunZone.Active = false
+autoRunZone.Parent = gui
+Instance.new("UICorner", autoRunZone).CornerRadius = UDim.new(1, 0)
+
+local autoRunZoneScale = Instance.new("UIScale")
+autoRunZoneScale.Scale = 0.75
+autoRunZoneScale.Parent = autoRunZone
+
+local autoRunZoneStroke = Instance.new("UIStroke")
+autoRunZoneStroke.Color = Color3.fromRGB(220, 225, 230)
+autoRunZoneStroke.Transparency = 1
+autoRunZoneStroke.Thickness = 2
+autoRunZoneStroke.Parent = autoRunZone
+
+local autoRunZoneIcon = Instance.new("TextLabel")
+autoRunZoneIcon.Size = UDim2.new(1, 0, 1, 0)
+autoRunZoneIcon.BackgroundTransparency = 1
+autoRunZoneIcon.Text = "▲"
+autoRunZoneIcon.Font = Enum.Font.GothamBold
+autoRunZoneIcon.TextSize = 18
+autoRunZoneIcon.TextColor3 = Color3.fromRGB(240, 244, 248)
+autoRunZoneIcon.TextTransparency = 1
+autoRunZoneIcon.Parent = autoRunZone
 
 local lockButton = Instance.new("TextButton")
 lockButton.Name = "AutoRunLockBtn"
@@ -218,75 +264,82 @@ local function applyTheme()
 	end
 end
 
-local function showStick()
-	hideGeneration += 1
-	cancelTweens()
-	local info = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	startRing.Visible = (config.mode == "Dynamic")
-	outerRing.Visible = true
-	line.Visible = false
-	local baseT = math.clamp(config.transparency + 0.24, 0, 0.96)
-	local startT = math.clamp(config.transparency + 0.14, 0, 0.95)
-	playTween(startRing, info, {BackgroundTransparency = startT})
-	playTween(outerRing, info, {BackgroundTransparency = baseT})
-	playTween(outerStroke, info, {Transparency = math.clamp(config.transparency + 0.2, 0, 0.95)})
-	playTween(thumbKnob, info, {BackgroundTransparency = config.transparency})
-	playTween(knobStroke, info, {Transparency = math.clamp(config.transparency + 0.16, 0, 0.95)})
-	playTween(line, info, {BackgroundTransparency = math.clamp(config.transparency + 0.15, 0, 0.95)})
-end
-
-local function setFixedOrigin()
-	local vp = camera.ViewportSize
-	local x = config.fixedPos.X.Offset
-	local y = vp.Y + config.fixedPos.Y.Offset
-	state.originPos = Vector2.new(x, y)
-	startRing.Position = UDim2.fromOffset(x, y)
-	outerRing.Position = UDim2.fromOffset(x, y)
-end
-
-local function hideStick(forceHide)
-	state.activeInput = nil
-	state.holdTimer = 0
-	if state.autoRunActive and not forceHide then
-		autoBadge.Visible = true
-		return
-	end
-	state.autoRunActive = false
-	state.autoRunLocked = false
-	autoBadge.Visible = false
-	lockButton.Text = "Unlock"
-	lockBtnStroke.Color = Color3.fromRGB(220, 225, 230)
-	state.moveVector = Vector2.zero
-	hideGeneration += 1
-	local gen = hideGeneration
-	cancelTweens()
-	local springInfo = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	local fadeInfo = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	if config.mode == "Fixed" then
-		setFixedOrigin()
-		playTween(outerRing, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y)})
-		line.Visible = false
-		return
-	end
-	playTween(outerRing, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y), BackgroundTransparency = 1})
-	if line.Visible then
-		playTween(line, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y), Size = UDim2.fromOffset(0, 3), BackgroundTransparency = 1})
-	end
-	playTween(startRing, fadeInfo, {BackgroundTransparency = 1})
-	playTween(outerStroke, fadeInfo, {Transparency = 1})
-	playTween(thumbKnob, fadeInfo, {BackgroundTransparency = 1})
-	local last = playTween(knobStroke, fadeInfo, {Transparency = 1})
-	last.Completed:Connect(function()
-		if hideGeneration == gen then
-			startRing.Visible = false
-			outerRing.Visible = false
-			line.Visible = false
+local function updateAutoRunZoneVisual(visibilityAlpha, isHovered)
+	if not config.autoRunEnabled or visibilityAlpha <= 0.02 then
+		if autoRunZone.Visible then
+			local hideInfo = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(autoRunZone, hideInfo, {BackgroundTransparency = 1}):Play()
+			TweenService:Create(autoRunZoneStroke, hideInfo, {Transparency = 1}):Play()
+			local t = TweenService:Create(autoRunZoneIcon, hideInfo, {TextTransparency = 1})
+			t:Play()
+			t.Completed:Connect(function()
+				if autoRunZoneIcon.TextTransparency >= 0.98 then
+					autoRunZone.Visible = false
+				end
+			end)
 		end
-	end)
-end
+		return
+	end
 
-local function lockAutoRunState()
-	state.autoRunActive = true
+	autoRunZone.Visible = true
+	local targetBgTrans = isHovered and 0.12 or (1 - (visibilityAlpha * 0.72))
+	local targetStrokeTrans = isHovered and 0.05 or (1 - (visibilityAlpha * 0.85))
+	local targetIconTrans = isHovered and 0 or (1 - visibilityAlpha)
+	local targetScale = isHovered and 1.22 or (0.85 + visibilityAlpha * 0.15)
+	local targetBgColor = isHovered and Color3.fromRGB(40, 175, 105) or Color3.fromRGB(24, 26, 30)
+local targetStrokeColor = isHovered and Color3.fromRGB(140, 245, 185) or config.strokeColor
+local animInfo = TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+TweenService:Create(autoRunZoneScale, animInfo, {Scale = targetScale}):Play()
+TweenService:Create(autoRunZone, TweenInfo.new(0.12), {
+BackgroundTransparency = targetBgTrans,
+BackgroundColor3 = targetBgColor
+}):Play()
+TweenService:Create(autoRunZoneStroke, TweenInfo.new(0.12), {
+Transparency = targetStrokeTrans,
+Color = targetStrokeColor
+}):Play()
+TweenService:Create(autoRunZoneIcon, TweenInfo.new(0.12), {
+TextTransparency = targetIconTrans
+}):Play()
+end
+local function showStick()
+hideGeneration += 1
+cancelTweens()
+local springInfo = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local fadeInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+startRing.Visible = (config.mode == "Dynamic")
+outerRing.Visible = true
+line.Visible = false
+startRingScale.Scale = 0.4
+outerRingScale.Scale = 0.65
+thumbKnobScale.Scale = 0.75
+local baseT = math.clamp(config.transparency + 0.24, 0, 0.96)
+local startT = math.clamp(config.transparency + 0.14, 0, 0.95)
+playTween(startRingScale, springInfo, {Scale = 1})
+playTween(outerRingScale, springInfo, {Scale = 1})
+playTween(thumbKnobScale, springInfo, {Scale = 1.08})
+playTween(startRing, fadeInfo, {BackgroundTransparency = startT})
+playTween(outerRing, fadeInfo, {BackgroundTransparency = baseT})
+playTween(outerStroke, fadeInfo, {Transparency = math.clamp(config.transparency + 0.2, 0, 0.95)})
+playTween(thumbKnob, fadeInfo, {BackgroundTransparency = config.transparency})
+playTween(knobStroke, fadeInfo, {Transparency = math.clamp(config.transparency + 0.16, 0, 0.95)})
+playTween(line, fadeInfo, {BackgroundTransparency = math.clamp(config.transparency + 0.15, 0, 0.95)})
+end
+local function setFixedOrigin()
+local vp = camera.ViewportSize
+local x = config.fixedPos.X.Offset
+local y = vp.Y + config.fixedPos.Y.Offset
+state.originPos = Vector2.new(x, y)
+startRing.Position = UDim2.fromOffset(x, y)
+outerRing.Position = UDim2.fromOffset(x, y)
+end
+local function hideStick(forceHide)
+local wasHovered = state.autoRunHovered
+state.activeInput = nil
+state.autoRunHovered = false
+updateAutoRunZoneVisual(0, false)
+if wasHovered and config.autoRunEnabled and not forceHide then
+state.autoRunActive = true
 autoBadge.Visible = true
 local cf = camera.CFrame
 local fwd = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
@@ -295,6 +348,52 @@ if fwd.Magnitude > 0 then fwd = fwd.Unit end
 if rgt.Magnitude > 0 then rgt = rgt.Unit end
 local world = (fwd * -state.moveVector.Y) + (rgt * state.moveVector.X)
 state.lockedWorldDir = world.Magnitude > 0 and world.Unit or fwd
+local snapPos = autoRunZone.AbsolutePosition + (autoRunZone.AbsoluteSize * 0.5)
+local snapInfo = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+playTween(outerRing, snapInfo, {Position = UDim2.fromOffset(snapPos.X, snapPos.Y)})
+playTween(thumbKnobScale, snapInfo, {Scale = 0.95})
+line.Visible = false
+return
+end
+if state.autoRunActive and not forceHide then
+autoBadge.Visible = true
+return
+end
+state.autoRunActive = false
+state.autoRunLocked = false
+autoBadge.Visible = false
+lockButton.Text = "Unlock"
+lockBtnStroke.Color = Color3.fromRGB(220, 225, 230)
+state.moveVector = Vector2.zero
+hideGeneration += 1
+local gen = hideGeneration
+cancelTweens()
+local springInfo = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local fadeInfo = TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+playTween(thumbKnobScale, springInfo, {Scale = 1})
+if config.mode == "Fixed" then
+setFixedOrigin()
+playTween(outerRing, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y)})
+line.Visible = false
+return
+end
+playTween(outerRingScale, fadeInfo, {Scale = 0.65})
+playTween(startRingScale, fadeInfo, {Scale = 0.4})
+playTween(outerRing, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y), BackgroundTransparency = 1})
+if line.Visible then
+playTween(line, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y), Size = UDim2.fromOffset(0, 3), BackgroundTransparency = 1})
+end
+playTween(startRing, fadeInfo, {BackgroundTransparency = 1})
+playTween(outerStroke, fadeInfo, {Transparency = 1})
+playTween(thumbKnob, fadeInfo, {BackgroundTransparency = 1})
+local last = playTween(knobStroke, fadeInfo, {Transparency = 1})
+last.Completed:Connect(function()
+if hideGeneration == gen then
+startRing.Visible = false
+outerRing.Visible = false
+line.Visible = false
+end
+end)
 end
 local function updateStick(currentPos)
 local delta = currentPos - state.originPos
@@ -312,6 +411,24 @@ state.moveVector = clamped / maxDrag
 else
 line.Visible = false
 state.moveVector = Vector2.zero
+end
+if config.autoRunEnabled then
+local zoneCenter = autoRunZone.AbsolutePosition + (autoRunZone.AbsoluteSize * 0.5)
+local distToZone = (currentPos - zoneCenter).Magnitude
+local isMovingUp = state.moveVector.Y < -0.25
+if isMovingUp or distToZone < 160 then
+local proximity = math.clamp(1 - ((distToZone - 38) / 140), 0, 1)
+local isHovered = distToZone <= 42
+if isHovered ~= state.autoRunHovered or proximity > 0.05 then
+state.autoRunHovered = isHovered
+updateAutoRunZoneVisual(proximity, isHovered)
+end
+else
+if state.autoRunHovered or autoRunZone.Visible then
+state.autoRunHovered = false
+updateAutoRunZoneVisual(0, false)
+end
+end
 end
 end
 local function isHittingGameUI(pos)
@@ -393,7 +510,6 @@ state.autoRunActive = false
 autoBadge.Visible = false
 end
 state.activeInput = input
-state.holdTimer = 0
 if config.mode == "Dynamic" then
 state.originPos = pos
 startRing.Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y)
@@ -625,17 +741,7 @@ end
 controls.activeController = customController
 local lastInput3D = Vector3.zero
 local lastRelToCam = true
-RunService.Heartbeat:Connect(function(dt)
-if config.autoRunEnabled and state.activeInput and not state.autoRunActive then
-if state.moveVector.Y < -0.92 then
-state.holdTimer += dt
-if state.holdTimer >= 0.45 then
-lockAutoRunState()
-end
-else
-state.holdTimer = 0
-end
-end
+RunService.Heartbeat:Connect(function()
 local input3D = Vector3.zero
 local relativeToCam = true
 if state.autoRunActive then
