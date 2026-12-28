@@ -440,9 +440,7 @@ if obj ~= touchZone
 and not obj:IsDescendantOf(gui)
 and obj.Visible
 then
-local isInteractable = obj:IsA("GuiButton") or obj:IsA("TextBox") or obj:IsA("ScrollingFrame") or obj.Active
-local isVisiblePanel = (obj:IsA("Frame") or obj:IsA("ImageLabel") or obj:IsA("TextLabel")) and obj.BackgroundTransparency < 0.95
-if isInteractable or isVisiblePanel then
+if obj:IsA("GuiButton") or obj:IsA("TextBox") then
 hit = true
 break
 end
@@ -816,7 +814,7 @@ end)
 end
 local lastInput3D = Vector3.zero
 local lastRelToCam = true
-RunService:BindToRenderStep("DynamicThumbstickMovement", Enum.RenderPriority.Input.Value, function()
+RunService:BindToRenderStep("DynamicThumbstickMovement", Enum.RenderPriority.Input.Value + 1, function()
 local input3D = Vector3.zero
 local relativeToCam = true
 if state.autoRunActive then
@@ -831,7 +829,11 @@ elseif state.moveVector.Magnitude > 0.05 then
 input3D = Vector3.new(state.moveVector.X, 0, state.moveVector.Y)
 relativeToCam = true
 end
+if controls and controls.moveFunction then
+controls.moveFunction(player, input3D, relativeToCam)
+else
 player:Move(input3D, relativeToCam)
+end
 if input3D ~= lastInput3D then
 lastInput3D = input3D
 player:SetAttribute("JoystickMoveVector", input3D)
