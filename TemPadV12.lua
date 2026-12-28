@@ -2126,53 +2126,7 @@ end
 return nil
 end
 
-local function SearchRobloxPlaces(queryText)
-	if not queryText or queryText:match("^%s*$") == "" then return {} end
-	
-	local encoded = HttpService:UrlEncode(queryText)
-	local sessionId = HttpService:GenerateGUID(false)
-	local protocol = "https://"
-	local domain = "apis." .. "roblox" .. ".com"
-	local path = "/search-api/omni-search?searchQuery="
-	local url = protocol .. domain .. path .. encoded .. "&sessionId=" .. sessionId .. "&pageType=all"
-	local rawResponse = nil
-	local reqFunc = (syn and syn.request) or (http and http.request) or http_request or request
-	pcall(function()
-		if reqFunc then
-			local res = reqFunc({ Url = url, Method = "GET" })
-			if res and res.Success then
-				rawResponse = res.Body
-			end
-		else
-			rawResponse = game:HttpGet(url)
-		end
-	end)
-	
-	if not rawResponse then return {} end
-	
-	local ok, data = pcall(function()
-		return HttpService:JSONDecode(rawResponse)
-	end)
-	
-	local results = {}
-	if ok and type(data) == "table" and type(data.searchResults) == "table" then
-		for _, group in ipairs(data.searchResults) do
-			if type(group.contents) == "table" then
-				for _, item in ipairs(group.contents) do
-					if item.rootPlaceId and item.name then
-						table.insert(results, {
-							Name = item.name,
-							PlaceId = item.rootPlaceId,
-							Players = item.playerCount or 0
-						})
-					end
-				end
-			end
-		end
-	end
-	
-	return results
-end
+
 
 local RenderAccordion
 RenderAccordion = function()
