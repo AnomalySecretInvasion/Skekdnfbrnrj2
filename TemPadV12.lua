@@ -399,6 +399,21 @@ end
 vp.LightDirection = Vector3.new(-1, -1, -1)
 vp.BackgroundTransparency = 0
 		vp.Parent = sg
+				local antiClipGui = Instance.new("ScreenGui")
+		antiClipGui.Name = "PortalAntiClip_" .. face.Name
+		antiClipGui.IgnoreGuiInset = true
+		antiClipGui.DisplayOrder = -1
+		antiClipGui.Enabled = false
+		antiClipGui.Parent = ViewportGuiFolder
+		if pairData and pairData.SurfaceGuis then
+			table.insert(pairData.SurfaceGuis, antiClipGui)
+		end
+		local fullVp = vp:Clone()
+		fullVp.Parent = antiClipGui
+		local fullCam = Instance.new("Camera")
+		fullCam.Parent = fullVp
+		fullVp.CurrentCamera = fullCam
+		
 		local shape = ConfigData.PortalShape or "TVA Door"
 		if shape == "Doctor Strange" or shape == "Rick & Morty" or shape == "Stargate" or shape == "Black Hole" or shape == "Eye of Sauron" or shape == "Arc Reactor" or shape == "Solar Eclipse" or shape == "Vortex Ring" or shape == "Clockwork" or shape == "Cyber Hex" or shape == "Octagon" or shape == "Pentagon" or shape == "Crystal Diamond" or shape == "Heart Rift" then
 			local corner = Instance.new("UICorner")
@@ -471,6 +486,8 @@ vp.BackgroundTransparency = 0
 				end
 			end
 		end
+				local fullWorldClone = worldModel:Clone()
+		fullWorldClone.Parent = fullVp
 		local trackedChars = {}
 		local function ClearCharClone(charModel)
 			local data = trackedChars[charModel]
@@ -552,7 +569,7 @@ vp.BackgroundTransparency = 0
 		local isFrontSide = (face == Enum.NormalId.Front or face == Enum.NormalId.Right)
 		local flipRot = isFrontSide and CFrame.Angles(0, math.pi, 0) or CFrame.new()
 		local lastCharUpdate = 0
-		local parallaxConn
+				local parallaxConn
 		parallaxConn = RunService.RenderStepped:Connect(function()
 			if not corePart or not corePart.Parent or (pairData and pairData.Closed) then
 				if parallaxConn then parallaxConn:Disconnect() end
@@ -560,15 +577,29 @@ vp.BackgroundTransparency = 0
 			end
 			local realCam = workspace.CurrentCamera
 			if not realCam then return end
-			local dist = (realCam.CFrame.Position - baseDoorCFrame.Position).Magnitude
-			if dist > 120 then
+
+			local relCamPos = baseDoorCFrame:PointToObjectSpace(realCam.CFrame.Position)
+			if relCamPos.Magnitude > 120 then
 				sg.Enabled = false
+				antiClipGui.Enabled = false
 				return
 			end
-			sg.Enabled = true
+			local halfW = (isCylinder and corePart.Size.Z or corePart.Size.X) * 0.5
+			local halfH = corePart.Size.Y * 0.5
+			local inBounds = math.abs(relCamPos.X) <= halfW and math.abs(relCamPos.Y) <= halfH
+			local nearPlane = isFrontSide and (relCamPos.Z > 0 and relCamPos.Z < 0.85) or (not isFrontSide and relCamPos.Z < 0 and relCamPos.Z > -0.85)
+			if inBounds and nearPlane then
+				antiClipGui.Enabled = true
+				sg.Enabled = false
+			else
+				antiClipGui.Enabled = false
+				sg.Enabled = true
+			end
+			local targetCamCF = baseTargetCFrame * flipRot * baseDoorCFrame:ToObjectSpace(realCam.CFrame)
 			cam.FieldOfView = realCam.FieldOfView
-			local relCFrame = baseDoorCFrame:ToObjectSpace(realCam.CFrame)
-			cam.CFrame = baseTargetCFrame * flipRot * relCFrame
+			cam.CFrame = targetCamCF
+			fullCam.FieldOfView = realCam.FieldOfView
+			fullCam.CFrame = targetCamCF
 			local now = tick()
 			if now - lastCharUpdate >= 0.04 then
 				lastCharUpdate = now
@@ -983,6 +1014,70 @@ PopulateOptimizedViewport(core, otherSideCFrame, portalColor, pairData)
 end)
 return core
 end
+local function SetWallPassthrough(doorCFrame, enable)
+	local char = player.Character
+	if not char then return end
+
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = enable and PORTAL_PLAYER_GROUP or "Default"
+		end
+	end
+
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { PortalsRoot, char }
+
+	local parts = workspace:GetPartBoundsInBox(doorCFrame * CFrame.new(0, 0, -2.5), Vector3.new(7, 9, 5), params)
+	for _, obj in ipairs(parts) do
+		if obj:IsA("BasePart") and obj.CanCollide and obj.Size.Y > 3 then
+			obj.CollisionGroup = enable and PORTAL_WALL_GROUP or "Default"
+		end
+	end
+end
+
+local function CreateThirdPersonProxy(char, worldParent)
+	if not char then return nil end
+	local prevArch = char.Archivable
+	char.Archivable = true
+	local proxy = char:Clone()
+	char.Archivable = prevArch
+	if not proxy then return nil end
+
+	proxy.Name = "TVA_3P_Proxy"
+	local partMap = {}
+
+	for _, desc in ipairs(proxy:GetDescendants()) do
+		if desc:IsA("Script") or desc:IsA("LocalScript") or desc:IsA("Sound") or desc:IsA("BillboardGui") or desc:IsA("ForceField") then
+			desc:Destroy()
+		elseif desc:IsA("BasePart") then
+			desc.Anchored = true
+			desc.CanCollide = false
+			desc.CastShadow = false
+			if desc.Name == "HumanoidRootPart" then
+				desc.Transparency = 1
+			end
+		end
+	end
+
+	for _, origPart in ipairs(char:GetDescendants()) do
+		if origPart:IsA("BasePart") then
+			local targetParent = (origPart.Parent == char) and proxy or proxy:FindFirstChild(origPart.Parent.Name)
+			local clonedPart = targetParent and targetParent:FindFirstChild(origPart.Name)
+			if clonedPart and clonedPart:IsA("BasePart") then
+				partMap[origPart] = clonedPart
+			end
+		end
+	end
+
+	local hum = proxy:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+
+	proxy.Parent = worldParent
+	return { Model = proxy, Parts = partMap }
+end
 local function OpenTwoWayPortals(destX, destY, destZ, customLabel, customLabelColorHex)
 local char = player.Character
 local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -1013,54 +1108,107 @@ local function GetTrueDoorCFrame(door)
 	return door.CFrame
 end
 local function BindSeamlessPassthrough(door1, door2)
-	local lastRelZ1, lastRelZ2 = nil, nil
+	local lastCamZ1, lastCamZ2 = nil, nil
+	local proxyData = nil
+	local activeProxyDoor = nil
+	local wallBypassActive = false
 	local partCooldowns = {}
 
-	local function CheckDoorCrossing(fromDoor, toDoor, lastZ)
-		local char = player.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if not hrp then return nil end
+	local function CleanupProxy()
+		if proxyData and proxyData.Model then
+			proxyData.Model:Destroy()
+		end
+		proxyData = nil
+		activeProxyDoor = nil
+		local c = player.Character
+		if c then
+			for _, p in ipairs(c:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end
 
-		-- Вычисляем актуальные размеры двери в каждом кадре (учитывая анимацию появления)
-		local halfW = (fromDoor.Shape == Enum.PartType.Cylinder and fromDoor.Size.Z or fromDoor.Size.X) * 0.5 + 0.8
-		local halfH = fromDoor.Size.Y * 0.5 + 1.2
+	local function CheckDoorCrossing(fromDoor, toDoor, lastCamZ)
+		local c = player.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		local cam = workspace.CurrentCamera
+		if not root or not cam then return nil end
 
+		local halfW = (fromDoor.Shape == Enum.PartType.Cylinder and fromDoor.Size.Z or fromDoor.Size.X) * 0.5 + 0.6
+		local halfH = fromDoor.Size.Y * 0.5 + 1.0
 		local fromCF = GetTrueDoorCFrame(fromDoor)
-		local relPos = fromCF:PointToObjectSpace(hrp.Position)
+		local toCF = GetTrueDoorCFrame(toDoor)
+		local exitBaseCF = toCF * CFrame.Angles(0, math.pi, 0)
 
-		local inBounds = math.abs(relPos.X) <= halfW and math.abs(relPos.Y) <= halfH and math.abs(relPos.Z) <= 5.5
-		if not inBounds then
+		local relRootPos = fromCF:PointToObjectSpace(root.Position)
+		local relCamPos = fromCF:PointToObjectSpace(cam.CFrame.Position)
+
+		local nearPortal = math.abs(relRootPos.X) <= halfW + 1.5 and math.abs(relRootPos.Y) <= halfH + 1.5 and math.abs(relRootPos.Z) <= 5.0
+		local camInBounds = math.abs(relCamPos.X) <= halfW and math.abs(relCamPos.Y) <= halfH and math.abs(relCamPos.Z) <= 5.0
+
+		if nearPortal and not wallBypassActive then
+			wallBypassActive = true
+			SetWallPassthrough(fromCF, true)
+			SetWallPassthrough(toCF, true)
+		elseif not nearPortal and wallBypassActive then
+			wallBypassActive = false
+			SetWallPassthrough(fromCF, false)
+			SetWallPassthrough(toCF, false)
+		end
+
+		local isThirdPerson = (cam.CFrame.Position - root.Position).Magnitude > 1.8
+		if nearPortal and isThirdPerson then
+			if not proxyData or activeProxyDoor ~= fromDoor then
+				CleanupProxy()
+				proxyData = CreateThirdPersonProxy(c, workspace)
+				activeProxyDoor = fromDoor
+			end
+			if proxyData then
+				local camSideSign = (relCamPos.Z >= 0) and 1 or -1
+				for origPart, clonePart in pairs(proxyData.Parts) do
+					if origPart and origPart.Parent and clonePart and clonePart.Parent then
+						local relPartCF = fromCF:ToObjectSpace(origPart.CFrame)
+						clonePart.CFrame = exitBaseCF * relPartCF
+						local partSideSign = (relPartCF.Z >= 0) and 1 or -1
+						origPart.LocalTransparencyModifier = (partSideSign ~= camSideSign) and 1 or 0
+					end
+				end
+			end
+		elseif activeProxyDoor == fromDoor then
+			CleanupProxy()
+		end
+
+		if not camInBounds then
 			return nil
 		end
 
-		if lastZ ~= nil and ((lastZ < 0 and relPos.Z >= 0) or (lastZ > 0 and relPos.Z <= 0)) then
-			if portalCooldown then return relPos.Z end
+		if lastCamZ ~= nil and ((lastCamZ < 0 and relCamPos.Z >= 0) or (lastCamZ > 0 and relCamPos.Z <= 0)) then
+			if portalCooldown then return relCamPos.Z end
 			portalCooldown = true
+			CleanupProxy()
 
-			local toCF = GetTrueDoorCFrame(toDoor)
-			local exitBaseCF = toCF * CFrame.Angles(0, math.pi, 0)
-			local relHRP = fromCF:ToObjectSpace(hrp.CFrame)
-			local pushDir = (relPos.Z >= 0) and 1.2 or -1.2
-			local relRot = relHRP - relHRP.Position
-			hrp.CFrame = exitBaseCF * CFrame.new(relHRP.X, relHRP.Y, pushDir) * relRot
+			local relHRP = fromCF:ToObjectSpace(root.CFrame)
+			local relCam = fromCF:ToObjectSpace(cam.CFrame)
 
-			local relVel = fromCF:VectorToObjectSpace(hrp.AssemblyLinearVelocity)
-			hrp.AssemblyLinearVelocity = exitBaseCF:VectorToWorldSpace(relVel)
+			local tinyOffset = (relCamPos.Z >= 0) and 0.05 or -0.05
+			local shiftCF = CFrame.new(0, 0, tinyOffset)
 
-			local cam = workspace.CurrentCamera
-			if cam then
-				local relCam = fromCF:ToObjectSpace(cam.CFrame)
-				cam.CFrame = exitBaseCF * relCam
-			end
+			root.CFrame = exitBaseCF * shiftCF * relHRP
+			cam.CFrame = exitBaseCF * shiftCF * relCam
 
-			PlaySoundEffect(hrp, 9118823106, 0.35, 1.25)
-			task.delay(0.3, function()
+			local relVel = fromCF:VectorToObjectSpace(root.AssemblyLinearVelocity)
+			root.AssemblyLinearVelocity = exitBaseCF:VectorToWorldSpace(relVel)
+
+			PlaySoundEffect(root, 9118823106, 0.35, 1.25)
+			task.delay(0.15, function()
 				portalCooldown = false
 			end)
 			return nil
 		end
 
-		return relPos.Z
+		return relCamPos.Z
 	end
 local function BindPartPassthrough(fromDoor, toDoor)
 		local conn = fromDoor.Touched:Connect(function(hit)
