@@ -536,140 +536,222 @@ end
 end)
 local menuFrame = Instance.new("Frame")
 menuFrame.Name = "MovementCustomizeWindow"
-menuFrame.Size = UDim2.new(0, 312, 0, 360)
-menuFrame.Position = UDim2.new(0.5, -156, 0.5, -180)
-menuFrame.BackgroundColor3 = Color3.fromRGB(25, 27, 29)
-menuFrame.BackgroundTransparency = 0.06
+menuFrame.Size = UDim2.new(0, 326, 0, 384)
+menuFrame.Position = UDim2.new(0.5, -163, 0.5, -192)
+menuFrame.BackgroundColor3 = Color3.fromRGB(16, 18, 22)
+menuFrame.BackgroundTransparency = 0.04
 menuFrame.BorderSizePixel = 0
 menuFrame.Visible = false
 menuFrame.Active = true
 menuFrame.Parent = overlayGui
-Instance.new("UICorner", menuFrame).CornerRadius = UDim.new(0, 14)
+Instance.new("UICorner", menuFrame).CornerRadius = UDim.new(0, 18)
+local menuScale = Instance.new("UIScale")
+menuScale.Scale = 0.92
+menuScale.Parent = menuFrame
+local menuGradient = Instance.new("UIGradient")
+menuGradient.Color = ColorSequence.new({
+ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 32, 40)),
+ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 15, 19))
+})
+menuGradient.Rotation = 135
+menuGradient.Parent = menuFrame
 local menuStroke = Instance.new("UIStroke")
 menuStroke.Color = Color3.fromRGB(255, 255, 255)
-menuStroke.Transparency = 0.86
-menuStroke.Thickness = 1
+menuStroke.Transparency = 0.84
+menuStroke.Thickness = 1.2
 menuStroke.Parent = menuFrame
+local headerBg = Instance.new("Frame")
+headerBg.Size = UDim2.new(1, 0, 0, 56)
+headerBg.BackgroundTransparency = 1
+headerBg.Parent = menuFrame
+local accentDot = Instance.new("Frame")
+accentDot.Size = UDim2.new(0, 8, 0, 8)
+accentDot.Position = UDim2.new(0, 18, 0, 21)
+accentDot.BackgroundColor3 = Color3.fromRGB(75, 160, 255)
+accentDot.BorderSizePixel = 0
+accentDot.Parent = headerBg
+Instance.new("UICorner", accentDot).CornerRadius = UDim.new(1, 0)
 local titleLabel = Instance.new("TextLabel")
-titleLabel.Size = UDim2.new(1, -50, 0, 44)
-titleLabel.Position = UDim2.new(0, 16, 0, 0)
+titleLabel.Size = UDim2.new(1, -76, 0, 22)
+titleLabel.Position = UDim2.new(0, 34, 0, 14)
 titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "Movement Customize"
+titleLabel.Text = "Movement Studio"
 titleLabel.Font = Enum.Font.GothamBold
 titleLabel.TextSize = 16
-titleLabel.TextColor3 = Color3.fromRGB(247, 247, 248)
+titleLabel.TextColor3 = Color3.fromRGB(248, 250, 252)
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.Parent = menuFrame
+titleLabel.Parent = headerBg
+local subTitleLabel = Instance.new("TextLabel")
+subTitleLabel.Size = UDim2.new(1, -76, 0, 14)
+subTitleLabel.Position = UDim2.new(0, 34, 0, 35)
+subTitleLabel.BackgroundTransparency = 1
+subTitleLabel.Text = "Joystick & AutoRun Preferences"
+subTitleLabel.Font = Enum.Font.GothamMedium
+subTitleLabel.TextSize = 11
+subTitleLabel.TextColor3 = Color3.fromRGB(145, 154, 168)
+subTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+subTitleLabel.Parent = headerBg
+local headerDivider = Instance.new("Frame")
+headerDivider.Size = UDim2.new(1, -32, 0, 1)
+headerDivider.Position = UDim2.new(0, 16, 0, 56)
+headerDivider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+headerDivider.BackgroundTransparency = 0.9
+headerDivider.BorderSizePixel = 0
+headerDivider.Parent = menuFrame
 local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 28, 0, 28)
-closeBtn.Position = UDim2.new(1, -36, 0, 8)
-closeBtn.BackgroundColor3 = Color3.fromRGB(45, 48, 52)
-closeBtn.BackgroundTransparency = 0.25
+closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Position = UDim2.new(1, -44, 0, 13)
+closeBtn.BackgroundColor3 = Color3.fromRGB(36, 40, 48)
+closeBtn.BackgroundTransparency = 0.2
 closeBtn.Text = "✕"
 closeBtn.Font = Enum.Font.GothamBold
 closeBtn.TextSize = 13
-closeBtn.TextColor3 = Color3.fromRGB(220, 225, 230)
+closeBtn.TextColor3 = Color3.fromRGB(210, 218, 228)
+closeBtn.AutoButtonColor = false
 closeBtn.Parent = menuFrame
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(1, 0)
+local closeStroke = Instance.new("UIStroke")
+closeStroke.Color = Color3.fromRGB(255, 255, 255)
+closeStroke.Transparency = 0.88
+closeStroke.Thickness = 1
+closeStroke.Parent = closeBtn
 local listContainer = Instance.new("ScrollingFrame")
-listContainer.Size = UDim2.new(1, -24, 1, -54)
-listContainer.Position = UDim2.new(0, 12, 0, 46)
+listContainer.Size = UDim2.new(1, -24, 1, -72)
+listContainer.Position = UDim2.new(0, 12, 0, 64)
 listContainer.BackgroundTransparency = 1
 listContainer.BorderSizePixel = 0
-listContainer.ScrollBarThickness = 3
-listContainer.CanvasSize = UDim2.new(0, 0, 0, 310)
+listContainer.ScrollBarThickness = 2
+listContainer.ScrollBarImageColor3 = Color3.fromRGB(120, 135, 155)
+listContainer.CanvasSize = UDim2.new(0, 0, 0, 326)
 listContainer.Parent = menuFrame
 local uiList = Instance.new("UIListLayout")
 uiList.Padding = UDim.new(0, 8)
 uiList.SortOrder = Enum.SortOrder.LayoutOrder
 uiList.Parent = listContainer
-local function createOptionRow(order, labelText, initialValueText, onClick)
+local function stylePillButton(btn, isPositive)
+local targetBg = isPositive and Color3.fromRGB(45, 125, 245) or Color3.fromRGB(38, 42, 50)
+local targetStroke = isPositive and Color3.fromRGB(115, 180, 255) or Color3.fromRGB(255, 255, 255)
+local targetStrokeTrans = isPositive and 0.45 or 0.88
+TweenService:Create(btn, TweenInfo.new(0.16), {BackgroundColor3 = targetBg}):Play()
+local st = btn:FindFirstChildOfClass("UIStroke")
+if st then
+TweenService:Create(st, TweenInfo.new(0.16), {Color = targetStroke, Transparency = targetStrokeTrans}):Play()
+end
+end
+local function createOptionRow(order, labelText, descText, initialValueText, isAccentDefault, onClick)
 local row = Instance.new("Frame")
-row.Size = UDim2.new(1, -4, 0, 42)
-row.BackgroundColor3 = Color3.fromRGB(35, 38, 42)
-row.BackgroundTransparency = 0.3
+row.Size = UDim2.new(1, -4, 0, 46)
+row.BackgroundColor3 = Color3.fromRGB(26, 29, 36)
+row.BackgroundTransparency = 0.25
 row.LayoutOrder = order
 row.Parent = listContainer
-Instance.new("UICorner", row).CornerRadius = UDim.new(0, 10)
+Instance.new("UICorner", row).CornerRadius = UDim.new(0, 12)
+local rowStroke = Instance.new("UIStroke")
+rowStroke.Color = Color3.fromRGB(255, 255, 255)
+rowStroke.Transparency = 0.92
+rowStroke.Thickness = 1
+rowStroke.Parent = row
 local lbl = Instance.new("TextLabel")
-lbl.Size = UDim2.new(0.56, 0, 1, 0)
-lbl.Position = UDim2.new(0, 12, 0, 0)
+lbl.Size = UDim2.new(0.56, 0, 0, 20)
+lbl.Position = UDim2.new(0, 14, 0, 6)
 lbl.BackgroundTransparency = 1
 lbl.Text = labelText
-lbl.Font = Enum.Font.GothamMedium
-lbl.TextSize = 14
-lbl.TextColor3 = Color3.fromRGB(235, 238, 242)
+lbl.Font = Enum.Font.GothamBold
+lbl.TextSize = 13
+lbl.TextColor3 = Color3.fromRGB(240, 244, 250)
 lbl.TextXAlignment = Enum.TextXAlignment.Left
 lbl.Parent = row
+local sub = Instance.new("TextLabel")
+sub.Size = UDim2.new(0.56, 0, 0, 14)
+sub.Position = UDim2.new(0, 14, 0, 25)
+sub.BackgroundTransparency = 1
+sub.Text = descText
+sub.Font = Enum.Font.Gotham
+sub.TextSize = 10
+sub.TextColor3 = Color3.fromRGB(138, 148, 165)
+sub.TextXAlignment = Enum.TextXAlignment.Left
+sub.Parent = row
 local btn = Instance.new("TextButton")
-btn.Size = UDim2.new(0.38, 0, 0, 28)
-btn.Position = UDim2.new(0.60, 0, 0.5, -14)
-btn.BackgroundColor3 = Color3.fromRGB(54, 58, 64)
-btn.BackgroundTransparency = 0.15
+btn.Size = UDim2.new(0.36, 0, 0, 30)
+btn.Position = UDim2.new(0.61, 0, 0.5, -15)
+btn.BackgroundColor3 = isAccentDefault and Color3.fromRGB(45, 125, 245) or Color3.fromRGB(38, 42, 50)
+btn.BackgroundTransparency = 0.08
 btn.Text = initialValueText
 btn.Font = Enum.Font.GothamBold
-btn.TextSize = 12
+btn.TextSize = 11
 btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.AutoButtonColor = false
 btn.Parent = row
-Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 9)
+local btnStroke = Instance.new("UIStroke")
+btnStroke.Color = isAccentDefault and Color3.fromRGB(115, 180, 255) or Color3.fromRGB(255, 255, 255)
+btnStroke.Transparency = isAccentDefault and 0.45 or 0.88
+btnStroke.Thickness = 1
+btnStroke.Parent = btn
 btn.MouseButton1Click:Connect(function()
 onClick(btn)
 end)
 return btn
 end
-createOptionRow(1, "AutoRun", "On", function(btn)
+createOptionRow(1, "AutoRun", "Drag up to snap zone", "On", true, function(btn)
 config.autoRunEnabled = not config.autoRunEnabled
 btn.Text = config.autoRunEnabled and "On" or "Off"
+stylePillButton(btn, config.autoRunEnabled)
 if not config.autoRunEnabled then hideStick(true) end
 end)
-createOptionRow(2, "Movement Mode", "Dynamic", function(btn)
+createOptionRow(2, "Stick Mode", "Dynamic or fixed spot", "Dynamic", true, function(btn)
 if config.mode == "Dynamic" then
 config.mode = "Fixed"
 btn.Text = "Fixed"
+stylePillButton(btn, false)
 setFixedOrigin()
 showStick()
 else
 config.mode = "Dynamic"
 btn.Text = "Dynamic"
+stylePillButton(btn, true)
 hideStick(true)
 end
 end)
 local alphas = {0.58, 0.78, 0.90, 0.30}
-local alphaNames = {"Standart", "Less Visible", "Unvisible", "Extra Visible"}
+local alphaNames = {"Standard", "Subtle", "Ghost", "Bold"}
 local alphaIdx = 1
-createOptionRow(3, "Visibility", alphaNames[1], function(btn)
+createOptionRow(3, "Opacity", "Joystick transparency", alphaNames[1], false, function(btn)
 alphaIdx = (alphaIdx % #alphas) + 1
 config.transparency = alphas[alphaIdx]
 btn.Text = alphaNames[alphaIdx]
 applyTheme()
 end)
 local colorPresets = {
-{name = "Gray", bg = Color3.fromRGB(28, 30, 33), st = Color3.fromRGB(220, 225, 230)},
-{name = "White", bg = Color3.fromRGB(235, 238, 242), st = Color3.fromRGB(255, 255, 255)},
-{name = "Blue", bg = Color3.fromRGB(45, 115, 225), st = Color3.fromRGB(140, 190, 255)},
-{name = "Green", bg = Color3.fromRGB(40, 175, 105), st = Color3.fromRGB(140, 240, 180)},
-{name = "Red", bg = Color3.fromRGB(210, 55, 65), st = Color3.fromRGB(255, 150, 155)}
+{name = "Obsidian", bg = Color3.fromRGB(28, 30, 33), st = Color3.fromRGB(220, 225, 230)},
+{name = "Snow", bg = Color3.fromRGB(235, 238, 242), st = Color3.fromRGB(255, 255, 255)},
+{name = "Cobalt", bg = Color3.fromRGB(45, 115, 225), st = Color3.fromRGB(140, 190, 255)},
+{name = "Emerald", bg = Color3.fromRGB(40, 175, 105), st = Color3.fromRGB(140, 240, 180)},
+{name = "Crimson", bg = Color3.fromRGB(210, 55, 65), st = Color3.fromRGB(255, 150, 155)}
 }
 local colorIdx = 1
-createOptionRow(4, "JoyStick Color", colorPresets[1].name, function(btn)
+createOptionRow(4, "Theme Color", "Ring & knob palette", colorPresets[1].name, false, function(btn)
 colorIdx = (colorIdx % #colorPresets) + 1
 config.color = colorPresets[colorIdx].bg
 config.strokeColor = colorPresets[colorIdx].st
 btn.Text = colorPresets[colorIdx].name
 applyTheme()
 end)
-createOptionRow(5, "AutoRun Variant", "Camera Fixed", function(btn)
+createOptionRow(5, "Run Direction", "Camera or world axis", "Camera", true, function(btn)
 if config.autoRunType == "Camera" then
 config.autoRunType = "WorldAxis"
-btn.Text = "Axis Fixed"
+btn.Text = "Axis"
+stylePillButton(btn, false)
 else
 config.autoRunType = "Camera"
-btn.Text = "Camera Fixed"
+btn.Text = "Camera"
+stylePillButton(btn, true)
 end
 end)
-createOptionRow(6, "Fix Button", "Off", function(btn)
+createOptionRow(6, "Lock Button", "Prevent accidental stop", "Off", false, function(btn)
 config.lockButtonEnabled = not config.lockButtonEnabled
 btn.Text = config.lockButtonEnabled and "On" or "Off"
+stylePillButton(btn, config.lockButtonEnabled)
 lockButton.Visible = config.lockButtonEnabled
 if not config.lockButtonEnabled then
 state.autoRunLocked = false
@@ -679,7 +761,19 @@ end
 end)
 local function toggleMenu()
 state.menuOpen = not state.menuOpen
-menuFrame.Visible = state.menuOpen
+if state.menuOpen then
+menuFrame.Visible = true
+menuScale.Scale = 0.90
+TweenService:Create(menuScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+else
+local t = TweenService:Create(menuScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.92})
+t:Play()
+t.Completed:Connect(function()
+if not state.menuOpen then
+menuFrame.Visible = false
+end
+end)
+end
 floatingToggleBtn.BackgroundTransparency = state.menuOpen and 0.08 or 0.22
 toggleStroke.Color = state.menuOpen and Color3.fromRGB(110, 185, 255) or Color3.fromRGB(255, 255, 255)
 toggleStroke.Transparency = state.menuOpen and 0.35 or 0.82
@@ -720,28 +814,9 @@ end
 end
 end)
 end
-local customController = {
-moveVector = Vector3.zero,
-isRelativeToCamera = true,
-enabled = true
-}
-function customController:GetMoveVector()
-return self.moveVector
-end
-function customController:IsMoveVectorCameraRelative()
-return self.isRelativeToCamera
-end
-function customController:Enable(enable)
-self.enabled = enable
-if not enable then
-self.moveVector = Vector3.zero
-end
-return true
-end
-controls.activeController = customController
 local lastInput3D = Vector3.zero
 local lastRelToCam = true
-RunService.Heartbeat:Connect(function()
+RunService:BindToRenderStep("DynamicThumbstickMovement", Enum.RenderPriority.Input.Value, function()
 local input3D = Vector3.zero
 local relativeToCam = true
 if state.autoRunActive then
@@ -756,11 +831,7 @@ elseif state.moveVector.Magnitude > 0.05 then
 input3D = Vector3.new(state.moveVector.X, 0, state.moveVector.Y)
 relativeToCam = true
 end
-customController.moveVector = input3D
-customController.isRelativeToCamera = relativeToCam
-if controls.activeController ~= customController then
-controls.activeController = customController
-end
+player:Move(input3D, relativeToCam)
 if input3D ~= lastInput3D then
 lastInput3D = input3D
 player:SetAttribute("JoystickMoveVector", input3D)
