@@ -1,270 +1,332 @@
-local Players=game:GetService("Players")
-local UserInputService=game:GetService("UserInputService")
-local RunService=game:GetService("RunService")
-local TweenService=game:GetService("TweenService")
-local CoreGui=game:GetService("CoreGui")
-local player=Players.LocalPlayer
-local playerGui=player:WaitForChild("PlayerGui")
-local playerScripts=player:WaitForChild("PlayerScripts")
-local camera=workspace.CurrentCamera
-local playerModule=require(playerScripts:WaitForChild("PlayerModule"))
-local controls=playerModule:GetControls()
-pcall(function()player.DevTouchMovementMode=Enum.DevTouchMovementMode.Scriptable end)
-local targetRoot=CoreGui
-if not pcall(function()local _=CoreGui.Name end)then targetRoot=playerGui end
-local config={
-autoRunEnabled=true,
-mode="Dynamic",
-transparency=0.58,
-color=Color3.fromRGB(28,30,33),
-strokeColor=Color3.fromRGB(220,225,230),
-autoRunType="Camera",
-lockButtonEnabled=false,
-fixedPos=UDim2.new(0,115,1,-135),
-lockBtnPos=UDim2.new(0,185,1,-210)
-}
-local state={
-activeInput=nil,
-originPos=Vector2.zero,
-moveVector=Vector2.zero,
-autoRunActive=false,
-autoRunLocked=false,
-lockedWorldDir=Vector3.zero,
-holdTimer=0,
-menuOpen=false
-}
-local maxDrag=70
-local activeTweens={}
-local hideGeneration=0
-local gui=Instance.new("ScreenGui")
-gui.Name="DynamicThumbstickCore"
-gui.ResetOnSpawn=false
-gui.IgnoreGuiInset=false
-gui.DisplayOrder=-1
-gui.Parent=targetRoot
-local overlayGui=Instance.new("ScreenGui")
-overlayGui.Name="MovementCustomizeCoreOverlay"
-overlayGui.ResetOnSpawn=false
-overlayGui.IgnoreGuiInset=false
-overlayGui.DisplayOrder=100
-overlayGui.Parent=targetRoot
-local touchZone=Instance.new("Frame")
-touchZone.Name="TouchZone"
-touchZone.Size=UDim2.new(0.5,0,0.5,0)
-touchZone.Position=UDim2.new(0,0,0.5,0)
-touchZone.BackgroundTransparency=1
-touchZone.Active=true
-touchZone.Parent=gui
-local startRing=Instance.new("Frame")
-startRing.Size=UDim2.new(0,26,0,26)
-startRing.AnchorPoint=Vector2.new(0.5,0.5)
-startRing.BackgroundColor3=config.color
-startRing.BackgroundTransparency=1
-startRing.BorderSizePixel=0
-startRing.Visible=false
-startRing.Active=false
-startRing.Parent=gui
-Instance.new("UICorner",startRing).CornerRadius=UDim.new(1,0)
-local line=Instance.new("Frame")
-line.AnchorPoint=Vector2.new(0.5,0.5)
-line.BackgroundColor3=config.color
-line.BackgroundTransparency=1
-line.BorderSizePixel=0
-line.Visible=false
-line.Active=false
-line.Parent=gui
-Instance.new("UICorner",line).CornerRadius=UDim.new(1,0)
-local outerRing=Instance.new("Frame")
-outerRing.Size=UDim2.new(0,92,0,92)
-outerRing.AnchorPoint=Vector2.new(0.5,0.5)
-outerRing.BackgroundColor3=config.color
-outerRing.BackgroundTransparency=1
-outerRing.BorderSizePixel=0
-outerRing.Visible=false
-outerRing.Active=false
-outerRing.Parent=gui
-Instance.new("UICorner",outerRing).CornerRadius=UDim.new(1,0)
-local outerStroke=Instance.new("UIStroke")
-outerStroke.Color=config.strokeColor
-outerStroke.Transparency=1
-outerStroke.Thickness=1.5
-outerStroke.Parent=outerRing
-local thumbKnob=Instance.new("Frame")
-thumbKnob.Size=UDim2.new(0,52,0,52)
-thumbKnob.AnchorPoint=Vector2.new(0.5,0.5)
-thumbKnob.Position=UDim2.new(0.5,0,0.5,0)
-thumbKnob.BackgroundColor3=config.color
-thumbKnob.BackgroundTransparency=1
-thumbKnob.BorderSizePixel=0
-thumbKnob.Active=false
-thumbKnob.Parent=outerRing
-Instance.new("UICorner",thumbKnob).CornerRadius=UDim.new(1,0)
-local knobStroke=Instance.new("UIStroke")
-knobStroke.Color=config.strokeColor
-knobStroke.Transparency=1
-knobStroke.Thickness=1
-knobStroke.Parent=thumbKnob
-local autoBadge=Instance.new("TextLabel")
-autoBadge.Size=UDim2.new(0,22,0,22)
-autoBadge.AnchorPoint=Vector2.new(0.5,0.5)
-autoBadge.Position=UDim2.new(0.5,0,0,-14)
-autoBadge.BackgroundColor3=Color3.fromRGB(25,27,29)
-autoBadge.BackgroundTransparency=0.25
-autoBadge.Text="A"
-autoBadge.Font=Enum.Font.GothamBold
-autoBadge.TextSize=12
-autoBadge.TextColor3=Color3.fromRGB(255,255,255)
-autoBadge.Visible=false
-autoBadge.Parent=outerRing
-Instance.new("UICorner",autoBadge).CornerRadius=UDim.new(1,0)
-local lockButton=Instance.new("TextButton")
-lockButton.Name="AutoRunLockBtn"
-lockButton.Size=UDim2.new(0,44,0,44)
-lockButton.Position=config.lockBtnPos
-lockButton.BackgroundColor3=Color3.fromRGB(25,27,29)
-lockButton.BackgroundTransparency=0.25
-lockButton.Text="Unlock"
-lockButton.Font=Enum.Font.GothamBold
-lockButton.TextSize=9
-lockButton.TextColor3=Color3.fromRGB(220,225,230)
-lockButton.Visible=false
-lockButton.AutoButtonColor=false
-lockButton.Parent=overlayGui
-Instance.new("UICorner",lockButton).CornerRadius=UDim.new(1,0)
-local lockBtnStroke=Instance.new("UIStroke")
-lockBtnStroke.Color=Color3.fromRGB(220,225,230)
-lockBtnStroke.Transparency=0.65
-lockBtnStroke.Thickness=1.5
-lockBtnStroke.Parent=lockButton
-local function cancelTweens()
-for _,t in ipairs(activeTweens)do t:Cancel()end
-table.clear(activeTweens)
-end
-local function playTween(inst,info,props)
-local t=TweenService:Create(inst,info,props)
-table.insert(activeTweens,t)
-t:Play()
-return t
-end
-local function applyTheme()
-startRing.BackgroundColor3=config.color
-line.BackgroundColor3=config.color
-outerRing.BackgroundColor3=config.color
-thumbKnob.BackgroundColor3=config.color
-outerStroke.Color=config.strokeColor
-knobStroke.Color=config.strokeColor
-if state.activeInput or state.autoRunActive or config.mode=="Fixed"then
-local baseT=math.clamp(config.transparency+0.24,0,0.96)
-local startT=math.clamp(config.transparency+0.14,0,0.95)
-startRing.BackgroundTransparency=startT
-outerRing.BackgroundTransparency=baseT
-outerStroke.Transparency=math.clamp(config.transparency+0.2,0,0.95)
-thumbKnob.BackgroundTransparency=config.transparency
-knobStroke.Transparency=math.clamp(config.transparency+0.16,0,0.95)
-line.BackgroundTransparency=math.clamp(config.transparency+0.15,0,0.95)
-end
-end
-local function showStick()
-hideGeneration+=1
-cancelTweens()
-local info=TweenInfo.new(0.08,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
-startRing.Visible=(config.mode=="Dynamic")
-outerRing.Visible=true
-line.Visible=false
-local baseT=math.clamp(config.transparency+0.24,0,0.96)
-local startT=math.clamp(config.transparency+0.14,0,0.95)
-playTween(startRing,info,{BackgroundTransparency=startT})
-playTween(outerRing,info,{BackgroundTransparency=baseT})
-playTween(outerStroke,info,{Transparency=math.clamp(config.transparency+0.2,0,0.95)})
-playTween(thumbKnob,info,{BackgroundTransparency=config.transparency})
-playTween(knobStroke,info,{Transparency=math.clamp(config.transparency+0.16,0,0.95)})
-playTween(line,info,{BackgroundTransparency=math.clamp(config.transparency+0.15,0,0.95)})
-end
-local function setFixedOrigin()
-local vp=camera.ViewportSize
-local x=config.fixedPos.X.Offset
-local y=vp.Y+config.fixedPos.Y.Offset
-state.originPos=Vector2.new(x,y)
-startRing.Position=UDim2.fromOffset(x,y)
-outerRing.Position=UDim2.fromOffset(x,y)
-end
-local function hideStick(forceHide)
-state.activeInput=nil
-state.holdTimer=0
-if state.autoRunActive and not forceHide then
-autoBadge.Visible=true
-return
-end
-state.autoRunActive=false
-state.autoRunLocked=false
-autoBadge.Visible=false
-lockButton.Text="Unlock"
-lockBtnStroke.Color=Color3.fromRGB(220,225,230)
-state.moveVector=Vector2.zero
-hideGeneration+=1
-local gen=hideGeneration
-cancelTweens()
-local springInfo=TweenInfo.new(0.24,Enum.EasingStyle.Back,Enum.EasingDirection.Out)
-local fadeInfo=TweenInfo.new(0.24,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
-if config.mode=="Fixed"then
-setFixedOrigin()
-playTween(outerRing,springInfo,{Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y)})
-line.Visible=false
-return
-end
-playTween(outerRing,springInfo,{Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y),BackgroundTransparency=1})
-if line.Visible then
-playTween(line,springInfo,{Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y),Size=UDim2.fromOffset(0,3),BackgroundTransparency=1})
-end
-playTween(startRing,fadeInfo,{BackgroundTransparency=1})
-playTween(outerStroke,fadeInfo,{Transparency=1})
-playTween(thumbKnob,fadeInfo,{BackgroundTransparency=1})
-local last=playTween(knobStroke,fadeInfo,{Transparency=1})
-last.Completed:Connect(function()
-if hideGeneration==gen then
-startRing.Visible=false
-outerRing.Visible=false
-line.Visible=false
-end
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local playerScripts = player:WaitForChild("PlayerScripts")
+local camera = workspace.CurrentCamera
+
+local playerModule = require(playerScripts:WaitForChild("PlayerModule"))
+local controls = playerModule:GetControls()
+
+pcall(function()
+	player.DevTouchMovementMode = Enum.DevTouchMovementMode.Scriptable
 end)
+
+local targetRoot = CoreGui
+if not pcall(function() local _ = CoreGui.Name end) then
+	targetRoot = playerGui
 end
+
+local config = {
+	autoRunEnabled = true,
+	mode = "Dynamic",
+	transparency = 0.58,
+	color = Color3.fromRGB(28, 30, 33),
+	strokeColor = Color3.fromRGB(220, 225, 230),
+	autoRunType = "Camera",
+	lockButtonEnabled = false,
+	fixedPos = UDim2.new(0, 115, 1, -135),
+	lockBtnPos = UDim2.new(0, 185, 1, -210),
+	toggleBtnPos = UDim2.new(1, -110, 0, 12)
+}
+
+local state = {
+	activeInput = nil,
+	originPos = Vector2.zero,
+	moveVector = Vector2.zero,
+	autoRunActive = false,
+	autoRunLocked = false,
+	lockedWorldDir = Vector3.zero,
+	holdTimer = 0,
+	menuOpen = false
+}
+
+local maxDrag = 70
+local activeTweens = {}
+local hideGeneration = 0
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "DynamicThumbstickCore"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
+gui.DisplayOrder = -100
+gui.Parent = targetRoot
+
+local overlayGui = Instance.new("ScreenGui")
+overlayGui.Name = "MovementCustomizeCoreOverlay"
+overlayGui.ResetOnSpawn = false
+overlayGui.IgnoreGuiInset = true
+overlayGui.DisplayOrder = 100
+overlayGui.Parent = targetRoot
+
+local touchZone = Instance.new("Frame")
+touchZone.Name = "TouchZone"
+touchZone.Size = UDim2.new(0.5, 0, 0.5, 0)
+touchZone.Position = UDim2.new(0, 0, 0.5, 0)
+touchZone.BackgroundTransparency = 1
+touchZone.Active = false
+touchZone.Parent = gui
+
+local startRing = Instance.new("Frame")
+startRing.Size = UDim2.new(0, 26, 0, 26)
+startRing.AnchorPoint = Vector2.new(0.5, 0.5)
+startRing.BackgroundColor3 = config.color
+startRing.BackgroundTransparency = 1
+startRing.BorderSizePixel = 0
+startRing.Visible = false
+startRing.Active = false
+startRing.Parent = gui
+Instance.new("UICorner", startRing).CornerRadius = UDim.new(1, 0)
+
+local line = Instance.new("Frame")
+line.AnchorPoint = Vector2.new(0.5, 0.5)
+line.BackgroundColor3 = config.color
+line.BackgroundTransparency = 1
+line.BorderSizePixel = 0
+line.Visible = false
+line.Active = false
+line.Parent = gui
+Instance.new("UICorner", line).CornerRadius = UDim.new(1, 0)
+
+local outerRing = Instance.new("Frame")
+outerRing.Size = UDim2.new(0, 92, 0, 92)
+outerRing.AnchorPoint = Vector2.new(0.5, 0.5)
+outerRing.BackgroundColor3 = config.color
+outerRing.BackgroundTransparency = 1
+outerRing.BorderSizePixel = 0
+outerRing.Visible = false
+outerRing.Active = false
+outerRing.Parent = gui
+Instance.new("UICorner", outerRing).CornerRadius = UDim.new(1, 0)
+
+local outerStroke = Instance.new("UIStroke")
+outerStroke.Color = config.strokeColor
+outerStroke.Transparency = 1
+outerStroke.Thickness = 1.5
+outerStroke.Parent = outerRing
+
+local thumbKnob = Instance.new("Frame")
+thumbKnob.Size = UDim2.new(0, 52, 0, 52)
+thumbKnob.AnchorPoint = Vector2.new(0.5, 0.5)
+thumbKnob.Position = UDim2.new(0.5, 0, 0.5, 0)
+thumbKnob.BackgroundColor3 = config.color
+thumbKnob.BackgroundTransparency = 1
+thumbKnob.BorderSizePixel = 0
+thumbKnob.Active = false
+thumbKnob.Parent = outerRing
+Instance.new("UICorner", thumbKnob).CornerRadius = UDim.new(1, 0)
+
+local knobStroke = Instance.new("UIStroke")
+knobStroke.Color = config.strokeColor
+knobStroke.Transparency = 1
+knobStroke.Thickness = 1
+knobStroke.Parent = thumbKnob
+
+local autoBadge = Instance.new("TextLabel")
+autoBadge.Size = UDim2.new(0, 22, 0, 22)
+autoBadge.AnchorPoint = Vector2.new(0.5, 0.5)
+autoBadge.Position = UDim2.new(0.5, 0, 0, -14)
+autoBadge.BackgroundColor3 = Color3.fromRGB(25, 27, 29)
+autoBadge.BackgroundTransparency = 0.25
+autoBadge.Text = "A"
+autoBadge.Font = Enum.Font.GothamBold
+autoBadge.TextSize = 12
+autoBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+autoBadge.Visible = false
+autoBadge.Parent = outerRing
+Instance.new("UICorner", autoBadge).CornerRadius = UDim.new(1, 0)
+
+local lockButton = Instance.new("TextButton")
+lockButton.Name = "AutoRunLockBtn"
+lockButton.Size = UDim2.new(0, 44, 0, 44)
+lockButton.Position = config.lockBtnPos
+lockButton.BackgroundColor3 = Color3.fromRGB(25, 27, 29)
+lockButton.BackgroundTransparency = 0.25
+lockButton.Text = "Unlock"
+lockButton.Font = Enum.Font.GothamBold
+lockButton.TextSize = 9
+lockButton.TextColor3 = Color3.fromRGB(220, 225, 230)
+lockButton.Visible = false
+lockButton.AutoButtonColor = false
+lockButton.Parent = overlayGui
+Instance.new("UICorner", lockButton).CornerRadius = UDim.new(1, 0)
+
+local lockBtnStroke = Instance.new("UIStroke")
+lockBtnStroke.Color = Color3.fromRGB(220, 225, 230)
+lockBtnStroke.Transparency = 0.65
+lockBtnStroke.Thickness = 1.5
+lockBtnStroke.Parent = lockButton
+
+local floatingToggleBtn = Instance.new("ImageButton")
+floatingToggleBtn.Name = "MovementSettingsToggle"
+floatingToggleBtn.Size = UDim2.new(0, 36, 0, 36)
+floatingToggleBtn.Position = config.toggleBtnPos
+floatingToggleBtn.BackgroundColor3 = Color3.fromRGB(18, 19, 22)
+floatingToggleBtn.BackgroundTransparency = 0.22
+floatingToggleBtn.AutoButtonColor = false
+floatingToggleBtn.Parent = overlayGui
+Instance.new("UICorner", floatingToggleBtn).CornerRadius = UDim.new(1, 0)
+
+local toggleStroke = Instance.new("UIStroke")
+toggleStroke.Color = Color3.fromRGB(255, 255, 255)
+toggleStroke.Transparency = 0.82
+toggleStroke.Thickness = 1
+toggleStroke.Parent = floatingToggleBtn
+
+local toggleIcon = Instance.new("ImageLabel")
+toggleIcon.Size = UDim2.new(0, 18, 0, 18)
+toggleIcon.Position = UDim2.new(0.5, -9, 0.5, -9)
+toggleIcon.BackgroundTransparency = 1
+toggleIcon.Image = "rbxasset://textures/ui/Controls/TouchTapIcon.png"
+toggleIcon.ImageColor3 = Color3.fromRGB(245, 246, 248)
+toggleIcon.Parent = floatingToggleBtn
+
+local function cancelTweens()
+	for _, t in ipairs(activeTweens) do
+		t:Cancel()
+	end
+	table.clear(activeTweens)
+end
+
+local function playTween(inst, info, props)
+	local t = TweenService:Create(inst, info, props)
+	table.insert(activeTweens, t)
+	t:Play()
+	return t
+end
+
+local function applyTheme()
+	startRing.BackgroundColor3 = config.color
+	line.BackgroundColor3 = config.color
+	outerRing.BackgroundColor3 = config.color
+	thumbKnob.BackgroundColor3 = config.color
+	outerStroke.Color = config.strokeColor
+	knobStroke.Color = config.strokeColor
+	if state.activeInput or state.autoRunActive or config.mode == "Fixed" then
+		local baseT = math.clamp(config.transparency + 0.24, 0, 0.96)
+		local startT = math.clamp(config.transparency + 0.14, 0, 0.95)
+		startRing.BackgroundTransparency = startT
+		outerRing.BackgroundTransparency = baseT
+		outerStroke.Transparency = math.clamp(config.transparency + 0.2, 0, 0.95)
+		thumbKnob.BackgroundTransparency = config.transparency
+		knobStroke.Transparency = math.clamp(config.transparency + 0.16, 0, 0.95)
+		line.BackgroundTransparency = math.clamp(config.transparency + 0.15, 0, 0.95)
+	end
+end
+
+local function showStick()
+	hideGeneration += 1
+	cancelTweens()
+	local info = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	startRing.Visible = (config.mode == "Dynamic")
+	outerRing.Visible = true
+	line.Visible = false
+	local baseT = math.clamp(config.transparency + 0.24, 0, 0.96)
+	local startT = math.clamp(config.transparency + 0.14, 0, 0.95)
+	playTween(startRing, info, {BackgroundTransparency = startT})
+	playTween(outerRing, info, {BackgroundTransparency = baseT})
+	playTween(outerStroke, info, {Transparency = math.clamp(config.transparency + 0.2, 0, 0.95)})
+	playTween(thumbKnob, info, {BackgroundTransparency = config.transparency})
+	playTween(knobStroke, info, {Transparency = math.clamp(config.transparency + 0.16, 0, 0.95)})
+	playTween(line, info, {BackgroundTransparency = math.clamp(config.transparency + 0.15, 0, 0.95)})
+end
+
+local function setFixedOrigin()
+	local vp = camera.ViewportSize
+	local x = config.fixedPos.X.Offset
+	local y = vp.Y + config.fixedPos.Y.Offset
+	state.originPos = Vector2.new(x, y)
+	startRing.Position = UDim2.fromOffset(x, y)
+	outerRing.Position = UDim2.fromOffset(x, y)
+end
+
+local function hideStick(forceHide)
+	state.activeInput = nil
+	state.holdTimer = 0
+	if state.autoRunActive and not forceHide then
+		autoBadge.Visible = true
+		return
+	end
+	state.autoRunActive = false
+	state.autoRunLocked = false
+	autoBadge.Visible = false
+	lockButton.Text = "Unlock"
+	lockBtnStroke.Color = Color3.fromRGB(220, 225, 230)
+	state.moveVector = Vector2.zero
+	hideGeneration += 1
+	local gen = hideGeneration
+	cancelTweens()
+	local springInfo = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	local fadeInfo = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	if config.mode == "Fixed" then
+		setFixedOrigin()
+		playTween(outerRing, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y)})
+		line.Visible = false
+		return
+	end
+	playTween(outerRing, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y), BackgroundTransparency = 1})
+	if line.Visible then
+		playTween(line, springInfo, {Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y), Size = UDim2.fromOffset(0, 3), BackgroundTransparency = 1})
+	end
+	playTween(startRing, fadeInfo, {BackgroundTransparency = 1})
+	playTween(outerStroke, fadeInfo, {Transparency = 1})
+	playTween(thumbKnob, fadeInfo, {BackgroundTransparency = 1})
+	local last = playTween(knobStroke, fadeInfo, {Transparency = 1})
+	last.Completed:Connect(function()
+		if hideGeneration == gen then
+			startRing.Visible = false
+			outerRing.Visible = false
+			line.Visible = false
+		end
+	end)
+end
+
 local function lockAutoRunState()
-state.autoRunActive=true
-autoBadge.Visible=true
-local cf=camera.CFrame
-local fwd=Vector3.new(cf.LookVector.X,0,cf.LookVector.Z)
-local rgt=Vector3.new(cf.RightVector.X,0,cf.RightVector.Z)
-if fwd.Magnitude>0 then fwd=fwd.Unit end
-if rgt.Magnitude>0 then rgt=rgt.Unit end
-local world=(fwd*-state.moveVector.Y)+(rgt*state.moveVector.X)
-state.lockedWorldDir=world.Magnitude>0 and world.Unit or fwd
+	state.autoRunActive = true
+autoBadge.Visible = true
+local cf = camera.CFrame
+local fwd = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+local rgt = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+if fwd.Magnitude > 0 then fwd = fwd.Unit end
+if rgt.Magnitude > 0 then rgt = rgt.Unit end
+local world = (fwd * -state.moveVector.Y) + (rgt * state.moveVector.X)
+state.lockedWorldDir = world.Magnitude > 0 and world.Unit or fwd
 end
 local function updateStick(currentPos)
-local delta=currentPos-state.originPos
-local dist=delta.Magnitude
-local clamped=dist>maxDrag and(delta.Unit*maxDrag)or delta
-local visualPos=state.originPos+clamped
-outerRing.Position=UDim2.fromOffset(visualPos.X,visualPos.Y)
-if dist>4 then
-local mid=(state.originPos+visualPos)/2
-line.Visible=true
-line.Size=UDim2.fromOffset(clamped.Magnitude,3)
-line.Position=UDim2.fromOffset(mid.X,mid.Y)
-line.Rotation=math.deg(math.atan2(clamped.Y,clamped.X))
-state.moveVector=clamped/maxDrag
+local delta = currentPos - state.originPos
+local dist = delta.Magnitude
+local clamped = dist > maxDrag and (delta.Unit * maxDrag) or delta
+local visualPos = state.originPos + clamped
+outerRing.Position = UDim2.fromOffset(visualPos.X, visualPos.Y)
+if dist > 4 then
+local mid = (state.originPos + visualPos) / 2
+line.Visible = true
+line.Size = UDim2.fromOffset(clamped.Magnitude, 3)
+line.Position = UDim2.fromOffset(mid.X, mid.Y)
+line.Rotation = math.deg(math.atan2(clamped.Y, clamped.X))
+state.moveVector = clamped / maxDrag
 else
-line.Visible=false
-state.moveVector=Vector2.zero
+line.Visible = false
+state.moveVector = Vector2.zero
 end
 end
-local function checkHit(pos)
-for _,root in ipairs({CoreGui,playerGui})do
-local hit=false
+local function isHittingGameUI(pos)
+for _, root in ipairs({CoreGui, playerGui}) do
+local hit = false
 pcall(function()
-for _,obj in ipairs(root:GetGuiObjectsAtPosition(pos.X,pos.Y))do
-if obj~=touchZone and not obj:IsDescendantOf(outerRing)and obj~=startRing and obj~=line and obj.Visible then
-if obj:IsA("GuiButton")or obj.Active then
-hit=true
+for _, obj in ipairs(root:GetGuiObjectsAtPosition(pos.X, pos.Y)) do
+if obj ~= touchZone
+and not obj:IsDescendantOf(gui)
+and obj.Visible
+then
+local isInteractable = obj:IsA("GuiButton") or obj:IsA("TextBox") or obj:IsA("ScrollingFrame") or obj.Active
+local isVisiblePanel = (obj:IsA("Frame") or obj:IsA("ImageLabel") or obj:IsA("TextLabel")) and obj.BackgroundTransparency < 0.95
+if isInteractable or isVisiblePanel then
+hit = true
 break
 end
 end
@@ -274,309 +336,331 @@ if hit then return true end
 end
 return false
 end
+local function isInsideTouchZone(pos)
+local absPos = touchZone.AbsolutePosition
+local absSize = touchZone.AbsoluteSize
+return pos.X >= absPos.X and pos.X <= absPos.X + absSize.X
+and pos.Y >= absPos.Y and pos.Y <= absPos.Y + absSize.Y
+end
 do
-local dragInput=nil
-local dragStart=Vector2.zero
-local startBtnPos=UDim2.new()
-local moved=false
+local dragInput = nil
+local dragStart = Vector2.zero
+local startBtnPos = UDim2.new()
+local moved = false
 lockButton.InputBegan:Connect(function(input)
-if dragInput==nil and(input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1)then
-dragInput=input
-moved=false
-dragStart=Vector2.new(input.Position.X,input.Position.Y)
-startBtnPos=lockButton.Position
+if dragInput == nil and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+dragInput = input
+moved = false
+dragStart = Vector2.new(input.Position.X, input.Position.Y)
+startBtnPos = lockButton.Position
 end
 end)
 UserInputService.InputChanged:Connect(function(input)
-if input==dragInput then
-local delta=Vector2.new(input.Position.X,input.Position.Y)-dragStart
-if delta.Magnitude>6 then
-moved=true
-lockButton.Position=UDim2.new(startBtnPos.X.Scale,startBtnPos.X.Offset+delta.X,startBtnPos.Y.Scale,startBtnPos.Y.Offset+delta.Y)
-config.lockBtnPos=lockButton.Position
+if input == dragInput then
+local delta = Vector2.new(input.Position.X, input.Position.Y) - dragStart
+if delta.Magnitude > 6 then
+moved = true
+lockButton.Position = UDim2.new(startBtnPos.X.Scale, startBtnPos.X.Offset + delta.X, startBtnPos.Y.Scale, startBtnPos.Y.Offset + delta.Y)
+config.lockBtnPos = lockButton.Position
 end
 end
 end)
 UserInputService.InputEnded:Connect(function(input)
-if input==dragInput then
-dragInput=nil
+if input == dragInput then
+dragInput = nil
 if not moved and state.autoRunActive then
-state.autoRunLocked=not state.autoRunLocked
+state.autoRunLocked = not state.autoRunLocked
 if state.autoRunLocked then
-lockButton.Text="Locked"
-lockBtnStroke.Color=Color3.fromRGB(95,210,130)
+lockButton.Text = "Locked"
+lockBtnStroke.Color = Color3.fromRGB(95, 210, 130)
 else
-lockButton.Text="Unlock"
-lockBtnStroke.Color=Color3.fromRGB(220,225,230)
+lockButton.Text = "Unlock"
+lockBtnStroke.Color = Color3.fromRGB(220, 225, 230)
 end
 end
 end
 end)
 end
-touchZone.InputBegan:Connect(function(input,gameProcessed)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
 if gameProcessed then return end
 if state.autoRunActive and state.autoRunLocked then return end
-if state.activeInput==nil and(input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1)then
-local pos=Vector2.new(input.Position.X,input.Position.Y)
-if checkHit(pos)then return end
+if state.activeInput == nil and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+local pos = Vector2.new(input.Position.X, input.Position.Y)
+if not isInsideTouchZone(pos) then return end
+if isHittingGameUI(pos) then return end
 if state.autoRunActive and not state.autoRunLocked then
-state.autoRunActive=false
-autoBadge.Visible=false
+state.autoRunActive = false
+autoBadge.Visible = false
 end
-state.activeInput=input
-state.holdTimer=0
-if config.mode=="Dynamic"then
-state.originPos=pos
-startRing.Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y)
-outerRing.Position=UDim2.fromOffset(state.originPos.X,state.originPos.Y)
+state.activeInput = input
+state.holdTimer = 0
+if config.mode == "Dynamic" then
+state.originPos = pos
+startRing.Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y)
+outerRing.Position = UDim2.fromOffset(state.originPos.X, state.originPos.Y)
 else
 setFixedOrigin()
 end
 showStick()
-if config.mode=="Fixed"then
+if config.mode == "Fixed" then
 updateStick(pos)
 end
 end
 end)
 UserInputService.InputChanged:Connect(function(input)
-if input==state.activeInput then
+if input == state.activeInput then
 if state.autoRunActive and state.autoRunLocked then return end
-updateStick(Vector2.new(input.Position.X,input.Position.Y))
+updateStick(Vector2.new(input.Position.X, input.Position.Y))
 end
 end)
 UserInputService.InputEnded:Connect(function(input)
-if input==state.activeInput then
+if input == state.activeInput then
 hideStick(false)
 end
 end)
-local menuFrame=Instance.new("Frame")
-menuFrame.Name="MovementCustomizeWindow"
-menuFrame.Size=UDim2.new(0,312,0,360)
-menuFrame.Position=UDim2.new(0.5,-156,0.5,-180)
-menuFrame.BackgroundColor3=Color3.fromRGB(25,27,29)
-menuFrame.BackgroundTransparency=0.06
-menuFrame.BorderSizePixel=0
-menuFrame.Visible=false
-menuFrame.Active=true
-menuFrame.Parent=overlayGui
-Instance.new("UICorner",menuFrame).CornerRadius=UDim.new(0,14)
-local menuStroke=Instance.new("UIStroke")
-menuStroke.Color=Color3.fromRGB(255,255,255)
-menuStroke.Transparency=0.86
-menuStroke.Thickness=1
-menuStroke.Parent=menuFrame
-local titleLabel=Instance.new("TextLabel")
-titleLabel.Size=UDim2.new(1,-50,0,44)
-titleLabel.Position=UDim2.new(0,16,0,0)
-titleLabel.BackgroundTransparency=1
-titleLabel.Text="Movement Customize"
-titleLabel.Font=Enum.Font.GothamBold
-titleLabel.TextSize=16
-titleLabel.TextColor3=Color3.fromRGB(247,247,248)
-titleLabel.TextXAlignment=Enum.TextXAlignment.Left
-titleLabel.Parent=menuFrame
-local closeBtn=Instance.new("TextButton")
-closeBtn.Size=UDim2.new(0,28,0,28)
-closeBtn.Position=UDim2.new(1,-36,0,8)
-closeBtn.BackgroundColor3=Color3.fromRGB(45,48,52)
-closeBtn.BackgroundTransparency=0.25
-closeBtn.Text="✕"
-closeBtn.Font=Enum.Font.GothamBold
-closeBtn.TextSize=13
-closeBtn.TextColor3=Color3.fromRGB(220,225,230)
-closeBtn.Parent=menuFrame
-Instance.new("UICorner",closeBtn).CornerRadius=UDim.new(1,0)
-local listContainer=Instance.new("ScrollingFrame")
-listContainer.Size=UDim2.new(1,-24,1,-54)
-listContainer.Position=UDim2.new(0,12,0,46)
-listContainer.BackgroundTransparency=1
-listContainer.BorderSizePixel=0
-listContainer.ScrollBarThickness=3
-listContainer.CanvasSize=UDim2.new(0,0,0,310)
-listContainer.Parent=menuFrame
-local uiList=Instance.new("UIListLayout")
-uiList.Padding=UDim.new(0,8)
-uiList.SortOrder=Enum.SortOrder.LayoutOrder
-uiList.Parent=listContainer
-local function createOptionRow(order,labelText,initialValueText,onClick)
-local row=Instance.new("Frame")
-row.Size=UDim2.new(1,-4,0,42)
-row.BackgroundColor3=Color3.fromRGB(35,38,42)
-row.BackgroundTransparency=0.3
-row.LayoutOrder=order
-row.Parent=listContainer
-Instance.new("UICorner",row).CornerRadius=UDim.new(0,10)
-local lbl=Instance.new("TextLabel")
-lbl.Size=UDim2.new(0.56,0,1,0)
-lbl.Position=UDim2.new(0,12,0,0)
-lbl.BackgroundTransparency=1
-lbl.Text=labelText
-lbl.Font=Enum.Font.GothamMedium
-lbl.TextSize=14
-lbl.TextColor3=Color3.fromRGB(235,238,242)
-lbl.TextXAlignment=Enum.TextXAlignment.Left
-lbl.Parent=row
-local btn=Instance.new("TextButton")
-btn.Size=UDim2.new(0.38,0,0,28)
-btn.Position=UDim2.new(0.60,0,0.5,-14)
-btn.BackgroundColor3=Color3.fromRGB(54,58,64)
-btn.BackgroundTransparency=0.15
-btn.Text=initialValueText
-btn.Font=Enum.Font.GothamBold
-btn.TextSize=12
-btn.TextColor3=Color3.fromRGB(255,255,255)
-btn.Parent=row
-Instance.new("UICorner",btn).CornerRadius=UDim.new(0,8)
-btn.MouseButton1Click:Connect(function()onClick(btn)end)
+local menuFrame = Instance.new("Frame")
+menuFrame.Name = "MovementCustomizeWindow"
+menuFrame.Size = UDim2.new(0, 312, 0, 360)
+menuFrame.Position = UDim2.new(0.5, -156, 0.5, -180)
+menuFrame.BackgroundColor3 = Color3.fromRGB(25, 27, 29)
+menuFrame.BackgroundTransparency = 0.06
+menuFrame.BorderSizePixel = 0
+menuFrame.Visible = false
+menuFrame.Active = true
+menuFrame.Parent = overlayGui
+Instance.new("UICorner", menuFrame).CornerRadius = UDim.new(0, 14)
+local menuStroke = Instance.new("UIStroke")
+menuStroke.Color = Color3.fromRGB(255, 255, 255)
+menuStroke.Transparency = 0.86
+menuStroke.Thickness = 1
+menuStroke.Parent = menuFrame
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -50, 0, 44)
+titleLabel.Position = UDim2.new(0, 16, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Movement Customize"
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 16
+titleLabel.TextColor3 = Color3.fromRGB(247, 247, 248)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = menuFrame
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 28, 0, 28)
+closeBtn.Position = UDim2.new(1, -36, 0, 8)
+closeBtn.BackgroundColor3 = Color3.fromRGB(45, 48, 52)
+closeBtn.BackgroundTransparency = 0.25
+closeBtn.Text = "✕"
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 13
+closeBtn.TextColor3 = Color3.fromRGB(220, 225, 230)
+closeBtn.Parent = menuFrame
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(1, 0)
+local listContainer = Instance.new("ScrollingFrame")
+listContainer.Size = UDim2.new(1, -24, 1, -54)
+listContainer.Position = UDim2.new(0, 12, 0, 46)
+listContainer.BackgroundTransparency = 1
+listContainer.BorderSizePixel = 0
+listContainer.ScrollBarThickness = 3
+listContainer.CanvasSize = UDim2.new(0, 0, 0, 310)
+listContainer.Parent = menuFrame
+local uiList = Instance.new("UIListLayout")
+uiList.Padding = UDim.new(0, 8)
+uiList.SortOrder = Enum.SortOrder.LayoutOrder
+uiList.Parent = listContainer
+local function createOptionRow(order, labelText, initialValueText, onClick)
+local row = Instance.new("Frame")
+row.Size = UDim2.new(1, -4, 0, 42)
+row.BackgroundColor3 = Color3.fromRGB(35, 38, 42)
+row.BackgroundTransparency = 0.3
+row.LayoutOrder = order
+row.Parent = listContainer
+Instance.new("UICorner", row).CornerRadius = UDim.new(0, 10)
+local lbl = Instance.new("TextLabel")
+lbl.Size = UDim2.new(0.56, 0, 1, 0)
+lbl.Position = UDim2.new(0, 12, 0, 0)
+lbl.BackgroundTransparency = 1
+lbl.Text = labelText
+lbl.Font = Enum.Font.GothamMedium
+lbl.TextSize = 14
+lbl.TextColor3 = Color3.fromRGB(235, 238, 242)
+lbl.TextXAlignment = Enum.TextXAlignment.Left
+lbl.Parent = row
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(0.38, 0, 0, 28)
+btn.Position = UDim2.new(0.60, 0, 0.5, -14)
+btn.BackgroundColor3 = Color3.fromRGB(54, 58, 64)
+btn.BackgroundTransparency = 0.15
+btn.Text = initialValueText
+btn.Font = Enum.Font.GothamBold
+btn.TextSize = 12
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.Parent = row
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+btn.MouseButton1Click:Connect(function()
+onClick(btn)
+end)
 return btn
 end
-createOptionRow(1,"AutoRun","On",function(btn)
-config.autoRunEnabled=not config.autoRunEnabled
-btn.Text=config.autoRunEnabled and"On"or"Off"
-if not config.autoRunEnabled then hideStick(true)end
+createOptionRow(1, "AutoRun", "On", function(btn)
+config.autoRunEnabled = not config.autoRunEnabled
+btn.Text = config.autoRunEnabled and "On" or "Off"
+if not config.autoRunEnabled then hideStick(true) end
 end)
-createOptionRow(2,"Movement Mode","Dynamic",function(btn)
-if config.mode=="Dynamic"then
-config.mode="Fixed"
-btn.Text="Fixed"
+createOptionRow(2, "Movement Mode", "Dynamic", function(btn)
+if config.mode == "Dynamic" then
+config.mode = "Fixed"
+btn.Text = "Fixed"
 setFixedOrigin()
 showStick()
 else
-config.mode="Dynamic"
-btn.Text="Dynamic"
+config.mode = "Dynamic"
+btn.Text = "Dynamic"
 hideStick(true)
 end
 end)
-local alphas={0.58,0.78,0.90,0.30}
-local alphaNames={"Standart","Less Visible","Unvisible","Extra Visible"}
-local alphaIdx=1
-createOptionRow(3,"Visibility",alphaNames[1],function(btn)
-alphaIdx=(alphaIdx%#alphas)+1
-config.transparency=alphas[alphaIdx]
-btn.Text=alphaNames[alphaIdx]
+local alphas = {0.58, 0.78, 0.90, 0.30}
+local alphaNames = {"Standart", "Less Visible", "Unvisible", "Extra Visible"}
+local alphaIdx = 1
+createOptionRow(3, "Visibility", alphaNames[1], function(btn)
+alphaIdx = (alphaIdx % #alphas) + 1
+config.transparency = alphas[alphaIdx]
+btn.Text = alphaNames[alphaIdx]
 applyTheme()
 end)
-local colorPresets={
-{name="Gray",bg=Color3.fromRGB(28,30,33),st=Color3.fromRGB(220,225,230)},
-{name="White",bg=Color3.fromRGB(235,238,242),st=Color3.fromRGB(255,255,255)},
-{name="Blue",bg=Color3.fromRGB(45,115,225),st=Color3.fromRGB(140,190,255)},
-{name="Green",bg=Color3.fromRGB(40,175,105),st=Color3.fromRGB(140,240,180)},
-{name="Red",bg=Color3.fromRGB(210,55,65),st=Color3.fromRGB(255,150,155)}
+local colorPresets = {
+{name = "Gray", bg = Color3.fromRGB(28, 30, 33), st = Color3.fromRGB(220, 225, 230)},
+{name = "White", bg = Color3.fromRGB(235, 238, 242), st = Color3.fromRGB(255, 255, 255)},
+{name = "Blue", bg = Color3.fromRGB(45, 115, 225), st = Color3.fromRGB(140, 190, 255)},
+{name = "Green", bg = Color3.fromRGB(40, 175, 105), st = Color3.fromRGB(140, 240, 180)},
+{name = "Red", bg = Color3.fromRGB(210, 55, 65), st = Color3.fromRGB(255, 150, 155)}
 }
-local colorIdx=1
-createOptionRow(4,"JoyStick Color",colorPresets[1].name,function(btn)
-colorIdx=(colorIdx%#colorPresets)+1
-config.color=colorPresets[colorIdx].bg
-config.strokeColor=colorPresets[colorIdx].st
-btn.Text=colorPresets[colorIdx].name
+local colorIdx = 1
+createOptionRow(4, "JoyStick Color", colorPresets[1].name, function(btn)
+colorIdx = (colorIdx % #colorPresets) + 1
+config.color = colorPresets[colorIdx].bg
+config.strokeColor = colorPresets[colorIdx].st
+btn.Text = colorPresets[colorIdx].name
 applyTheme()
 end)
-createOptionRow(5,"AutoRun Variant","Camera Fixed",function(btn)
-if config.autoRunType=="Camera"then
-config.autoRunType="WorldAxis"
-btn.Text="Axis Fixed"
+createOptionRow(5, "AutoRun Variant", "Camera Fixed", function(btn)
+if config.autoRunType == "Camera" then
+config.autoRunType = "WorldAxis"
+btn.Text = "Axis Fixed"
 else
-config.autoRunType="Camera"
-btn.Text="Camera Fixed"
+config.autoRunType = "Camera"
+btn.Text = "Camera Fixed"
 end
 end)
-createOptionRow(6,"Fix Button","Off",function(btn)
-config.lockButtonEnabled=not config.lockButtonEnabled
-btn.Text=config.lockButtonEnabled and"On"or"Off"
-lockButton.Visible=config.lockButtonEnabled
+createOptionRow(6, "Fix Button", "Off", function(btn)
+config.lockButtonEnabled = not config.lockButtonEnabled
+btn.Text = config.lockButtonEnabled and "On" or "Off"
+lockButton.Visible = config.lockButtonEnabled
 if not config.lockButtonEnabled then
-state.autoRunLocked=false
-lockButton.Text="Unlock"
-lockBtnStroke.Color=Color3.fromRGB(220,225,230)
+state.autoRunLocked = false
+lockButton.Text = "Unlock"
+lockBtnStroke.Color = Color3.fromRGB(220, 225, 230)
 end
 end)
 local function toggleMenu()
-state.menuOpen=not state.menuOpen
-menuFrame.Visible=state.menuOpen
+state.menuOpen = not state.menuOpen
+menuFrame.Visible = state.menuOpen
+floatingToggleBtn.BackgroundTransparency = state.menuOpen and 0.08 or 0.22
+toggleStroke.Color = state.menuOpen and Color3.fromRGB(110, 185, 255) or Color3.fromRGB(255, 255, 255)
+toggleStroke.Transparency = state.menuOpen and 0.35 or 0.82
 end
 closeBtn.MouseButton1Click:Connect(toggleMenu)
-local function injectIntoUnibar()
-local topBarApp=CoreGui:FindFirstChild("TopBarApp")
-if not topBarApp then return false end
-local function createUnibarEntry(parentList)
-if parentList:FindFirstChild("MovementCustomizeEntry")then return true end
-local entry=Instance.new("TextButton")
-entry.Name="MovementCustomizeEntry"
-entry.Size=UDim2.new(1,0,0,44)
-entry.BackgroundColor3=Color3.fromRGB(25,27,29)
-entry.BackgroundTransparency=0.25
-entry.BorderSizePixel=0
-entry.Text=""
-entry.LayoutOrder=999
-entry.Parent=parentList
-Instance.new("UICorner",entry).CornerRadius=UDim.new(0,10)
-local icon=Instance.new("ImageLabel")
-icon.Size=UDim2.new(0,20,0,20)
-icon.Position=UDim2.new(0,14,0.5,-10)
-icon.BackgroundTransparency=1
-icon.Image="rbxasset://textures/ui/Controls/TouchTapIcon.png"
-icon.ImageColor3=Color3.fromRGB(247,247,248)
-icon.Parent=entry
-local label=Instance.new("TextLabel")
-label.Size=UDim2.new(1,-48,1,0)
-label.Position=UDim2.new(0,44,0,0)
-label.BackgroundTransparency=1
-label.Text="Movement Customize"
-label.Font=Enum.Font.GothamMedium
-label.TextSize=15
-label.TextColor3=Color3.fromRGB(247,247,248)
-label.TextXAlignment=Enum.TextXAlignment.Left
-label.Parent=entry
-entry.MouseButton1Click:Connect(function()toggleMenu()end)
+do
+local dragInput = nil
+local dragStart = Vector2.zero
+local startPos = UDim2.new()
+local moved = false
+floatingToggleBtn.InputBegan:Connect(function(input)
+if dragInput == nil and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+dragInput = input
+moved = false
+dragStart = Vector2.new(input.Position.X, input.Position.Y)
+startPos = floatingToggleBtn.Position
+end
+end)
+UserInputService.InputChanged:Connect(function(input)
+if input == dragInput then
+local delta = Vector2.new(input.Position.X, input.Position.Y) - dragStart
+if delta.Magnitude > 5 then
+moved = true
+floatingToggleBtn.Position = UDim2.new(
+startPos.X.Scale, startPos.X.Offset + delta.X,
+startPos.Y.Scale, startPos.Y.Offset + delta.Y
+)
+config.toggleBtnPos = floatingToggleBtn.Position
+end
+end
+end)
+UserInputService.InputEnded:Connect(function(input)
+if input == dragInput then
+dragInput = nil
+if not moved then
+toggleMenu()
+end
+end
+end)
+end
+local customController = {
+moveVector = Vector3.zero,
+isRelativeToCamera = true,
+enabled = true
+}
+function customController:GetMoveVector()
+return self.moveVector
+end
+function customController:IsMoveVectorCameraRelative()
+return self.isRelativeToCamera
+end
+function customController:Enable(enable)
+self.enabled = enable
+if not enable then
+self.moveVector = Vector3.zero
+end
 return true
 end
-for _,desc in ipairs(topBarApp:GetDescendants())do
-if(desc:IsA("Frame")or desc:IsA("ScrollingFrame"))and desc:FindFirstChildWhichIsA("UIListLayout")then
-local n=desc.Name:lower()
-if n:find("menu")or n:find("dropdown")or n:find("more")or n:find("list")then
-if createUnibarEntry(desc)then return true end
-end
-end
-end
-topBarApp.DescendantAdded:Connect(function(desc)
-if desc:IsA("UIListLayout")and desc.Parent then
-local p=desc.Parent
-local n=p.Name:lower()
-if n:find("menu")or n:find("dropdown")or n:find("more")or n:find("list")then
-task.defer(function()createUnibarEntry(p)end)
-end
-end
-end)
-return false
-end
-task.spawn(function()pcall(injectIntoUnibar)end)
-RunService.RenderStepped:Connect(function(dt)
+controls.activeController = customController
+local lastInput3D = Vector3.zero
+local lastRelToCam = true
+RunService.Heartbeat:Connect(function(dt)
 if config.autoRunEnabled and state.activeInput and not state.autoRunActive then
-if state.moveVector.Y<-0.92 then
-state.holdTimer+=dt
-if state.holdTimer>=0.45 then lockAutoRunState()end
+if state.moveVector.Y < -0.92 then
+state.holdTimer += dt
+if state.holdTimer >= 0.45 then
+lockAutoRunState()
+end
 else
-state.holdTimer=0
+state.holdTimer = 0
 end
 end
-local input3D=Vector3.zero
-local relativeToCam=true
+local input3D = Vector3.zero
+local relativeToCam = true
 if state.autoRunActive then
-if config.autoRunType=="Camera"then
-input3D=Vector3.new(0,0,-1)
-relativeToCam=true
+if config.autoRunType == "Camera" then
+input3D = Vector3.new(0, 0, -1)
+relativeToCam = true
 else
-input3D=state.lockedWorldDir
-relativeToCam=false
+input3D = state.lockedWorldDir
+relativeToCam = false
 end
-elseif state.moveVector.Magnitude>0.05 then
-input3D=Vector3.new(state.moveVector.X,0,state.moveVector.Y)
-relativeToCam=true
+elseif state.moveVector.Magnitude > 0.05 then
+input3D = Vector3.new(state.moveVector.X, 0, state.moveVector.Y)
+relativeToCam = true
 end
-player:SetAttribute("JoystickMoveVector",input3D)
-player:SetAttribute("JoystickRelativeToCamera",relativeToCam)
-if controls and controls.moveFunction then
-controls.moveFunction(player,input3D,relativeToCam)
+customController.moveVector = input3D
+customController.isRelativeToCamera = relativeToCam
+if controls.activeController ~= customController then
+controls.activeController = customController
+end
+if input3D ~= lastInput3D then
+lastInput3D = input3D
+player:SetAttribute("JoystickMoveVector", input3D)
+end
+if relativeToCam ~= lastRelToCam then
+lastRelToCam = relativeToCam
+player:SetAttribute("JoystickRelativeToCamera", relativeToCam)
 end
 end)
-
