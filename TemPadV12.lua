@@ -139,10 +139,10 @@ local ConfigData = {
 	SelectedSection = "General",
 	Sections = {
 		{
-			Name = "General",
+			Name = "Example",
 			Expanded = true,
 			Waypoints = {
-				{ Name = "Origin Point", X = 0, Y = 50, Z = 0, Color = "#00E5FF" }
+				{ Name = "Example World Point", X = 0, Y = 50, Z = 0, Color = "#00E5FF" }
 			}
 		}
 	}
@@ -181,10 +181,10 @@ local function LoadConfig()
 			if type(ConfigData.Sections) ~= "table" or #ConfigData.Sections == 0 then
 				ConfigData.Sections = {
 					{
-						Name = "General",
+						Name = "Example",
 						Expanded = true,
 						Waypoints = {
-							{ Name = "Origin Point", X = 0, Y = 50, Z = 0, Color = "#00E5FF" }
+							{ Name = "Example World Point", X = 0, Y = 50, Z = 0, Color = "#00E5FF" }
 						}
 					}
 				}
@@ -255,8 +255,8 @@ if player.Character then
 	if oldChar then oldChar:Destroy() end
 end
 local tool = Instance.new("Tool")
-tool.Name = "TVA TemPad"
-tool.ToolTip = "TVA Temportal Pad - Most advanced portal system"
+tool.Name = "TVA Temporal Pad"
+tool.ToolTip = "TVA Temportal Pad - Most advanced portal System on Roblox, made by Ether Von Aetherius Astral"
 tool.CanBeDropped = false
 tool.RequiresHandle = true
 local handle = Instance.new("Part")
