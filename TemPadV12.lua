@@ -1,4 +1,3 @@
-
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
@@ -7,6 +6,14 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TeleportService = game:GetService("TeleportService")
+local PhysicsService = game:GetService("PhysicsService")
+local PORTAL_PLAYER_GROUP = "TVA_PortalPlayer"
+local PORTAL_WALL_GROUP = "TVA_PortalWall"
+pcall(function()
+	PhysicsService:RegisterCollisionGroup(PORTAL_PLAYER_GROUP)
+	PhysicsService:RegisterCollisionGroup(PORTAL_WALL_GROUP)
+	PhysicsService:CollisionGroupSetCollidable(PORTAL_PLAYER_GROUP, PORTAL_WALL_GROUP, false)
+end)
 local player = Players.LocalPlayer
 local backpack = player:WaitForChild("Backpack")
 local playerGui = player:WaitForChild("PlayerGui")
