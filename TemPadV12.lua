@@ -1249,6 +1249,8 @@ local function BindPartPassthrough(fromDoor, toDoor)
 			lastCamZ2 = nil
 		end
 	end)
+		table.insert(pairData.Connections, passConn)
+	end
 BindSeamlessPassthrough(doorA, doorB)
 if UpdatePortalCounterUI then UpdatePortalCounterUI() end
 end
