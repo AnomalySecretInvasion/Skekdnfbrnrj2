@@ -1236,20 +1236,20 @@ local function BindPartPassthrough(fromDoor, toDoor)
 	BindPartPassthrough(door1, door2)
 	BindPartPassthrough(door2, door1)
 	local passConn
+		local passConn
 	passConn = RunService.RenderStepped:Connect(function()
 		if pairData.Closed or not door1.Parent or not door2.Parent then
+			CleanupProxy()
 			if passConn then passConn:Disconnect() end
 			return
 		end
-		lastRelZ1 = CheckDoorCrossing(door1, door2, lastRelZ1)
+		lastCamZ1 = CheckDoorCrossing(door1, door2, lastCamZ1)
 		if not portalCooldown then
-			lastRelZ2 = CheckDoorCrossing(door2, door1, lastRelZ2)
+			lastCamZ2 = CheckDoorCrossing(door2, door1, lastCamZ2)
 		else
-			lastRelZ2 = nil
+			lastCamZ2 = nil
 		end
 	end)
-	table.insert(pairData.Connections, passConn)
-end
 BindSeamlessPassthrough(doorA, doorB)
 if UpdatePortalCounterUI then UpdatePortalCounterUI() end
 end
