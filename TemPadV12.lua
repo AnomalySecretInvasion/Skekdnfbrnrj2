@@ -1114,22 +1114,34 @@ local function GetTrueDoorCFrame(door)
 end
 local function BindSeamlessPassthrough(door1, door2)
 	local lastRootZ1, lastRootZ2 = nil, nil
+	local lastCamZ1, lastCamZ2 = nil, nil
+	local camPeekDoor = nil -- Хранит портал, в который сейчас "заглядывает" камера
 	local wallBypassActive = false
 	local partCooldowns = {}
 
-	local function CheckDoorCrossing(fromDoor, toDoor, lastRootZ)
+	local function ExitCamPeek()
+		if camPeekDoor then
+			camPeekDoor = nil
+			local cam = workspace.CurrentCamera
+			if cam then
+				cam.CameraType = Enum.CameraType.Custom
+			end
+		end
+	end
+
+	local function CheckDoorCrossing(fromDoor, toDoor, lastRootZ, lastCamZ)
 		local c = player.Character
 		local root = c and c:FindFirstChild("HumanoidRootPart")
 		local cam = workspace.CurrentCamera
-		if not root or not cam then return nil end
+		if not root or not cam then return nil, nil end
 
-		local halfW = (fromDoor.Shape == Enum.PartType.Cylinder and fromDoor.Size.Z or fromDoor.Size.X) * 0.5 + 0.8
-		local halfH = fromDoor.Size.Y * 0.5 + 1.2
+		local halfW = (fromDoor.Shape == Enum.PartType.Cylinder and fromDoor.Size.Z or fromDoor.Size.X) * 0.5
+		local halfH = fromDoor.Size.Y * 0.5
 		local fromCF = GetTrueDoorCFrame(fromDoor)
 		local toCF = GetTrueDoorCFrame(toDoor)
 
 		local relRootPos = fromCF:PointToObjectSpace(root.Position)
-		local nearPortal = math.abs(relRootPos.X) <= halfW + 1.5 and math.abs(relRootPos.Y) <= halfH + 1.5 and math.abs(relRootPos.Z) <= 5.5
+		local nearPortal = math.abs(relRootPos.X) <= halfW + 2.0 and math.abs(relRootPos.Y) <= halfH + 2.0 and math.abs(relRootPos.Z) <= 6.0
 
 		if nearPortal and not wallBypassActive then
 			wallBypassActive = true
@@ -1141,14 +1153,57 @@ local function BindSeamlessPassthrough(door1, door2)
 			SetWallPassthrough(toCF, false)
 		end
 
-		local inBounds = math.abs(relRootPos.X) <= halfW and math.abs(relRootPos.Y) <= halfH and math.abs(relRootPos.Z) <= 5.0
-		if not inBounds then
-			return nil
+		if camPeekDoor == fromDoor then
+			local virtualCamCF = fromCF * toCF:ToObjectSpace(cam.CFrame)
+			local relVirtualPos = fromCF:PointToObjectSpace(virtualCamCF.Position)
+			local rootSide = (relRootPos.Z >= 0) and 1 or -1
+			local camSide = (relVirtualPos.Z >= 0) and 1 or -1
+
+				local outOfWindow = math.abs(relVirtualPos.X) > halfW + 0.3 or math.abs(relVirtualPos.Y) > halfH + 0.3
+			if camSide == rootSide or outOfWindow or not nearPortal then
+				ExitCamPeek()
+			else
+					local zoomDist = (cam.CFrame.Position - cam.Focus.Position).Magnitude
+				local lookVec = cam.CFrame.LookVector
+				local headPos = root.Position + Vector3.new(0, 1.5, 0)
+				local desiredLocalCamPos = headPos - lookVec * zoomDist
+				local desiredLocalCamCF = CFrame.lookAt(desiredLocalCamPos, headPos)
+
+				local relDesired = fromCF:ToObjectSpace(desiredLocalCamCF)
+			
+				local clampedX = math.clamp(relDesired.X, -halfW + 0.2, halfW - 0.2)
+				local clampedY = math.clamp(relDesired.Y, -halfH + 0.2, halfH - 0.2)
+				local clampedRelCF = CFrame.new(clampedX, clampedY, relDesired.Z) * (relDesired - relDesired.Position)
+
+				cam.CameraType = Enum.CameraType.Scriptable
+				cam.CFrame = toCF * clampedRelCF
+			end
+		elseif camPeekDoor == nil and nearPortal then
+			local relCamPos = fromCF:PointToObjectSpace(cam.CFrame.Position)
+			local camInBounds = math.abs(relCamPos.X) <= halfW and math.abs(relCamPos.Y) <= halfH and math.abs(relCamPos.Z) <= 5.0
+			if camInBounds and lastCamZ ~= nil and ((lastCamZ < 0 and relCamPos.Z >= 0) or (lastCamZ > 0 and relCamPos.Z <= 0)) then
+				local rootSide = (relRootPos.Z >= 0) and 1 or -1
+				local camSide = (relCamPos.Z >= 0) and 1 or -1
+				if camSide ~= rootSide then
+					camPeekDoor = fromDoor
+					local relCamCF = fromCF:ToObjectSpace(cam.CFrame)
+					cam.CameraType = Enum.CameraType.Scriptable
+					cam.CFrame = toCF * relCamCF
+				end
+			end
+		end
+		local rootInBounds = math.abs(relRootPos.X) <= halfW + 0.8 and math.abs(relRootPos.Y) <= halfH + 1.2 and math.abs(relRootPos.Z) <= 5.0
+		if not rootInBounds then
+			local curRelCam = fromCF:PointToObjectSpace(cam.CFrame.Position)
+			return nil, (math.abs(curRelCam.X) <= halfW and math.abs(curRelCam.Y) <= halfH and math.abs(curRelCam.Z) <= 5.0) and curRelCam.Z or nil
 		end
 
 		if lastRootZ ~= nil and ((lastRootZ < 0 and relRootPos.Z >= 0) or (lastRootZ > 0 and relRootPos.Z <= 0)) then
-			if portalCooldown then return relRootPos.Z end
+			if portalCooldown then return relRootPos.Z, nil end
 			portalCooldown = true
+
+			local wasPeekingThisDoor = (camPeekDoor == fromDoor)
+			ExitCamPeek()
 
 			local relHRP = fromCF:ToObjectSpace(root.CFrame)
 			local relCam = fromCF:ToObjectSpace(cam.CFrame)
@@ -1156,7 +1211,9 @@ local function BindSeamlessPassthrough(door1, door2)
 			local shiftCF = CFrame.new(0, 0, exitSideSign * 0.35)
 
 			root.CFrame = toCF * shiftCF * CFrame.new(relHRP.X, relHRP.Y, 0) * (relHRP - relHRP.Position)
-			cam.CFrame = toCF * shiftCF * relCam
+			if not wasPeekingThisDoor then
+				cam.CFrame = toCF * shiftCF * relCam
+			end
 
 			local relVel = fromCF:VectorToObjectSpace(root.AssemblyLinearVelocity)
 			root.AssemblyLinearVelocity = toCF:VectorToWorldSpace(relVel)
@@ -1165,11 +1222,61 @@ local function BindSeamlessPassthrough(door1, door2)
 			task.delay(0.25, function()
 				portalCooldown = false
 			end)
-			return nil
+			return nil, nil
 		end
 
-		return relRootPos.Z
+		local nextCamZ = nil
+		if camPeekDoor == nil then
+			local curRelCam = fromCF:PointToObjectSpace(cam.CFrame.Position)
+			if math.abs(curRelCam.X) <= halfW and math.abs(curRelCam.Y) <= halfH and math.abs(curRelCam.Z) <= 5.0 then
+				nextCamZ = curRelCam.Z
+			end
+		end
+
+		return relRootPos.Z, nextCamZ
 	end
+	local function BindPartPassthrough(fromDoor, toDoor)
+		local conn = fromDoor.Touched:Connect(function(hit)
+			if pairData.Closed or not hit or not hit.Parent then return end
+			if hit:IsDescendantOf(PortalsRoot) or hit.Anchored then return end
+			if player.Character and hit:IsDescendantOf(player.Character) then return end
+			if hit.Parent:FindFirstChildOfClass("Humanoid") then return end
+			if not hit:IsA("BasePart") or partCooldowns[hit] then return end
+			partCooldowns[hit] = true
+			local fromCF = GetTrueDoorCFrame(fromDoor)
+			local toCF = GetTrueDoorCFrame(toDoor)
+			local relCF = fromCF:ToObjectSpace(hit.CFrame)
+			local relVel = fromCF:VectorToObjectSpace(hit.AssemblyLinearVelocity)
+			local exitVel = toCF:VectorToWorldSpace(relVel)
+			local pushSign = (relCF.Z >= 0) and 0.8 or -0.8
+			hit.CFrame = toCF * CFrame.new(relCF.X, relCF.Y, pushSign) * (relCF - relCF.Position)
+			hit.AssemblyLinearVelocity = exitVel
+			task.delay(0.45, function()
+				partCooldowns[hit] = nil
+			end)
+		end)
+		table.insert(pairData.Connections, conn)
+	end
+
+	BindPartPassthrough(door1, door2)
+	BindPartPassthrough(door2, door1)
+
+	local passConn
+	passConn = RunService.RenderStepped:Connect(function()
+		if pairData.Closed or not door1.Parent or not door2.Parent then
+			ExitCamPeek()
+			if passConn then passConn:Disconnect() end
+			return
+		end
+		lastRootZ1, lastCamZ1 = CheckDoorCrossing(door1, door2, lastRootZ1, lastCamZ1)
+		if not portalCooldown then
+			lastRootZ2, lastCamZ2 = CheckDoorCrossing(door2, door1, lastRootZ2, lastCamZ2)
+		else
+			lastRootZ2, lastCamZ2 = nil, nil
+		end
+	end)
+	table.insert(pairData.Connections, passConn)
+end
 local function BindPartPassthrough(fromDoor, toDoor)
 		local conn = fromDoor.Touched:Connect(function(hit)
 			if pairData.Closed or not hit or not hit.Parent then return end
