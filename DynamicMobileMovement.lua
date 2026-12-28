@@ -69,7 +69,7 @@ touchZone.Name = "TouchZone"
 touchZone.Size = UDim2.new(0.5, 0, 0.5, 0)
 touchZone.Position = UDim2.new(0, 0, 0.5, 0)
 touchZone.BackgroundTransparency = 1
-touchZone.Active = false
+touchZone.Active = true
 touchZone.Parent = gui
 
 local startRing = Instance.new("Frame")
@@ -436,10 +436,7 @@ for _, root in ipairs({CoreGui, playerGui}) do
 local hit = false
 pcall(function()
 for _, obj in ipairs(root:GetGuiObjectsAtPosition(pos.X, pos.Y)) do
-if obj ~= touchZone
-and not obj:IsDescendantOf(gui)
-and obj.Visible
-then
+if obj ~= touchZone and not obj:IsDescendantOf(gui) and obj.Visible then
 if obj:IsA("GuiButton") or obj:IsA("TextBox") then
 hit = true
 break
@@ -450,12 +447,6 @@ end)
 if hit then return true end
 end
 return false
-end
-local function isInsideTouchZone(pos)
-local absPos = touchZone.AbsolutePosition
-local absSize = touchZone.AbsoluteSize
-return pos.X >= absPos.X and pos.X <= absPos.X + absSize.X
-and pos.Y >= absPos.Y and pos.Y <= absPos.Y + absSize.Y
 end
 do
 local dragInput = nil
@@ -496,12 +487,11 @@ end
 end
 end)
 end
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
+touchZone.InputBegan:Connect(function(input, gameProcessed)
 if gameProcessed then return end
 if state.autoRunActive and state.autoRunLocked then return end
 if state.activeInput == nil and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
 local pos = Vector2.new(input.Position.X, input.Position.Y)
-if not isInsideTouchZone(pos) then return end
 if isHittingGameUI(pos) then return end
 if state.autoRunActive and not state.autoRunLocked then
 state.autoRunActive = false
@@ -533,157 +523,132 @@ hideStick(false)
 end
 end)
 local menuFrame = Instance.new("Frame")
-menuFrame.Name = "MovementCustomizeWindow"
-menuFrame.Size = UDim2.new(0, 326, 0, 384)
-menuFrame.Position = UDim2.new(0.5, -163, 0.5, -192)
-menuFrame.BackgroundColor3 = Color3.fromRGB(16, 18, 22)
-menuFrame.BackgroundTransparency = 0.04
+menuFrame.Name = "RobloxMovementSettings"
+menuFrame.Size = UDim2.new(0, 340, 0, 376)
+menuFrame.Position = UDim2.new(0.5, -170, 0.5, -188)
+menuFrame.BackgroundColor3 = Color3.fromRGB(25, 27, 29)
+menuFrame.BackgroundTransparency = 0.08
 menuFrame.BorderSizePixel = 0
 menuFrame.Visible = false
 menuFrame.Active = true
 menuFrame.Parent = overlayGui
-Instance.new("UICorner", menuFrame).CornerRadius = UDim.new(0, 18)
+Instance.new("UICorner", menuFrame).CornerRadius = UDim.new(0, 12)
 local menuScale = Instance.new("UIScale")
-menuScale.Scale = 0.92
+menuScale.Scale = 0.94
 menuScale.Parent = menuFrame
-local menuGradient = Instance.new("UIGradient")
-menuGradient.Color = ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 32, 40)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 15, 19))
-})
-menuGradient.Rotation = 135
-menuGradient.Parent = menuFrame
 local menuStroke = Instance.new("UIStroke")
 menuStroke.Color = Color3.fromRGB(255, 255, 255)
-menuStroke.Transparency = 0.84
-menuStroke.Thickness = 1.2
+menuStroke.Transparency = 0.85
+menuStroke.Thickness = 1
 menuStroke.Parent = menuFrame
 local headerBg = Instance.new("Frame")
-headerBg.Size = UDim2.new(1, 0, 0, 56)
+headerBg.Size = UDim2.new(1, 0, 0, 48)
 headerBg.BackgroundTransparency = 1
 headerBg.Parent = menuFrame
-local accentDot = Instance.new("Frame")
-accentDot.Size = UDim2.new(0, 8, 0, 8)
-accentDot.Position = UDim2.new(0, 18, 0, 21)
-accentDot.BackgroundColor3 = Color3.fromRGB(75, 160, 255)
-accentDot.BorderSizePixel = 0
-accentDot.Parent = headerBg
-Instance.new("UICorner", accentDot).CornerRadius = UDim.new(1, 0)
 local titleLabel = Instance.new("TextLabel")
-titleLabel.Size = UDim2.new(1, -76, 0, 22)
-titleLabel.Position = UDim2.new(0, 34, 0, 14)
+titleLabel.Size = UDim2.new(1, -64, 1, 0)
+titleLabel.Position = UDim2.new(0, 18, 0, 0)
 titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "Movement Studio"
+titleLabel.Text = "Controls & Movement"
 titleLabel.Font = Enum.Font.GothamBold
 titleLabel.TextSize = 16
-titleLabel.TextColor3 = Color3.fromRGB(248, 250, 252)
+titleLabel.TextColor3 = Color3.fromRGB(247, 247, 248)
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.Parent = headerBg
-local subTitleLabel = Instance.new("TextLabel")
-subTitleLabel.Size = UDim2.new(1, -76, 0, 14)
-subTitleLabel.Position = UDim2.new(0, 34, 0, 35)
-subTitleLabel.BackgroundTransparency = 1
-subTitleLabel.Text = "Joystick & AutoRun Preferences"
-subTitleLabel.Font = Enum.Font.GothamMedium
-subTitleLabel.TextSize = 11
-subTitleLabel.TextColor3 = Color3.fromRGB(145, 154, 168)
-subTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-subTitleLabel.Parent = headerBg
 local headerDivider = Instance.new("Frame")
-headerDivider.Size = UDim2.new(1, -32, 0, 1)
-headerDivider.Position = UDim2.new(0, 16, 0, 56)
+headerDivider.Size = UDim2.new(1, 0, 0, 1)
+headerDivider.Position = UDim2.new(0, 0, 0, 48)
 headerDivider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-headerDivider.BackgroundTransparency = 0.9
+headerDivider.BackgroundTransparency = 0.88
 headerDivider.BorderSizePixel = 0
 headerDivider.Parent = menuFrame
-local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 30, 0, 30)
-closeBtn.Position = UDim2.new(1, -44, 0, 13)
-closeBtn.BackgroundColor3 = Color3.fromRGB(36, 40, 48)
-closeBtn.BackgroundTransparency = 0.2
-closeBtn.Text = "✕"
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 13
-closeBtn.TextColor3 = Color3.fromRGB(210, 218, 228)
+local closeBtn = Instance.new("ImageButton")
+closeBtn.Name = "CloseButton"
+closeBtn.Size = UDim2.new(0, 32, 0, 32)
+closeBtn.Position = UDim2.new(1, -40, 0, 8)
+closeBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.BackgroundTransparency = 1
 closeBtn.AutoButtonColor = false
-closeBtn.Parent = menuFrame
-Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(1, 0)
-local closeStroke = Instance.new("UIStroke")
-closeStroke.Color = Color3.fromRGB(255, 255, 255)
-closeStroke.Transparency = 0.88
-closeStroke.Thickness = 1
-closeStroke.Parent = closeBtn
+closeBtn.Parent = headerBg
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
+local closeIcon = Instance.new("ImageLabel")
+closeIcon.Size = UDim2.new(0, 16, 0, 16)
+closeIcon.Position = UDim2.new(0.5, -8, 0.5, -8)
+closeIcon.BackgroundTransparency = 1
+closeIcon.Image = "rbxasset://textures/ui/InspectMenu/x.png"
+closeIcon.ImageColor3 = Color3.fromRGB(235, 238, 242)
+closeIcon.Parent = closeBtn
+closeBtn.MouseEnter:Connect(function()
+TweenService:Create(closeBtn, TweenInfo.new(0.12), {BackgroundTransparency = 0.9}):Play()
+end)
+closeBtn.MouseLeave:Connect(function()
+TweenService:Create(closeBtn, TweenInfo.new(0.12), {BackgroundTransparency = 1}):Play()
+end)
 local listContainer = Instance.new("ScrollingFrame")
-listContainer.Size = UDim2.new(1, -24, 1, -72)
-listContainer.Position = UDim2.new(0, 12, 0, 64)
+listContainer.Size = UDim2.new(1, 0, 1, -50)
+listContainer.Position = UDim2.new(0, 0, 0, 49)
 listContainer.BackgroundTransparency = 1
 listContainer.BorderSizePixel = 0
-listContainer.ScrollBarThickness = 2
-listContainer.ScrollBarImageColor3 = Color3.fromRGB(120, 135, 155)
-listContainer.CanvasSize = UDim2.new(0, 0, 0, 326)
+listContainer.ScrollBarThickness = 3
+listContainer.ScrollBarImageColor3 = Color3.fromRGB(160, 165, 172)
+listContainer.CanvasSize = UDim2.new(0, 0, 0, 312)
 listContainer.Parent = menuFrame
 local uiList = Instance.new("UIListLayout")
-uiList.Padding = UDim.new(0, 8)
+uiList.Padding = UDim.new(0, 0)
 uiList.SortOrder = Enum.SortOrder.LayoutOrder
 uiList.Parent = listContainer
-local function stylePillButton(btn, isPositive)
-local targetBg = isPositive and Color3.fromRGB(45, 125, 245) or Color3.fromRGB(38, 42, 50)
-local targetStroke = isPositive and Color3.fromRGB(115, 180, 255) or Color3.fromRGB(255, 255, 255)
-local targetStrokeTrans = isPositive and 0.45 or 0.88
-TweenService:Create(btn, TweenInfo.new(0.16), {BackgroundColor3 = targetBg}):Play()
-local st = btn:FindFirstChildOfClass("UIStroke")
-if st then
-TweenService:Create(st, TweenInfo.new(0.16), {Color = targetStroke, Transparency = targetStrokeTrans}):Play()
+local function updateRobloxButtonVisual(btn, isOnState)
+if isOnState then
+TweenService:Create(btn, TweenInfo.new(0.14), {
+BackgroundColor3 = Color3.fromRGB(247, 247, 248),
+TextColor3 = Color3.fromRGB(25, 27, 29)
+}):Play()
+else
+TweenService:Create(btn, TweenInfo.new(0.14), {
+BackgroundColor3 = Color3.fromRGB(48, 51, 56),
+TextColor3 = Color3.fromRGB(247, 247, 248)
+}):Play()
 end
 end
-local function createOptionRow(order, labelText, descText, initialValueText, isAccentDefault, onClick)
+local function createRobloxOptionRow(order, labelText, initialValueText, isDefaultActive, onClick)
 local row = Instance.new("Frame")
-row.Size = UDim2.new(1, -4, 0, 46)
-row.BackgroundColor3 = Color3.fromRGB(26, 29, 36)
-row.BackgroundTransparency = 0.25
+row.Size = UDim2.new(1, 0, 0, 52)
+row.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+row.BackgroundTransparency = 1
 row.LayoutOrder = order
 row.Parent = listContainer
-Instance.new("UICorner", row).CornerRadius = UDim.new(0, 12)
-local rowStroke = Instance.new("UIStroke")
-rowStroke.Color = Color3.fromRGB(255, 255, 255)
-rowStroke.Transparency = 0.92
-rowStroke.Thickness = 1
-rowStroke.Parent = row
+local bottomLine = Instance.new("Frame")
+bottomLine.Size = UDim2.new(1, -36, 0, 1)
+bottomLine.Position = UDim2.new(0, 18, 1, -1)
+bottomLine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+bottomLine.BackgroundTransparency = 0.92
+bottomLine.BorderSizePixel = 0
+bottomLine.Parent = row
 local lbl = Instance.new("TextLabel")
-lbl.Size = UDim2.new(0.56, 0, 0, 20)
-lbl.Position = UDim2.new(0, 14, 0, 6)
+lbl.Size = UDim2.new(0.55, 0, 1, 0)
+lbl.Position = UDim2.new(0, 18, 0, 0)
 lbl.BackgroundTransparency = 1
 lbl.Text = labelText
-lbl.Font = Enum.Font.GothamBold
-lbl.TextSize = 13
-lbl.TextColor3 = Color3.fromRGB(240, 244, 250)
+lbl.Font = Enum.Font.GothamMedium
+lbl.TextSize = 14
+lbl.TextColor3 = Color3.fromRGB(235, 238, 242)
 lbl.TextXAlignment = Enum.TextXAlignment.Left
 lbl.Parent = row
-local sub = Instance.new("TextLabel")
-sub.Size = UDim2.new(0.56, 0, 0, 14)
-sub.Position = UDim2.new(0, 14, 0, 25)
-sub.BackgroundTransparency = 1
-sub.Text = descText
-sub.Font = Enum.Font.Gotham
-sub.TextSize = 10
-sub.TextColor3 = Color3.fromRGB(138, 148, 165)
-sub.TextXAlignment = Enum.TextXAlignment.Left
-sub.Parent = row
 local btn = Instance.new("TextButton")
-btn.Size = UDim2.new(0.36, 0, 0, 30)
-btn.Position = UDim2.new(0.61, 0, 0.5, -15)
-btn.BackgroundColor3 = isAccentDefault and Color3.fromRGB(45, 125, 245) or Color3.fromRGB(38, 42, 50)
-btn.BackgroundTransparency = 0.08
+btn.Size = UDim2.new(0, 114, 0, 32)
+btn.Position = UDim2.new(1, -132, 0.5, -16)
+btn.BackgroundColor3 = isDefaultActive and Color3.fromRGB(247, 247, 248) or Color3.fromRGB(48, 51, 56)
+btn.BorderSizePixel = 0
 btn.Text = initialValueText
 btn.Font = Enum.Font.GothamBold
-btn.TextSize = 11
-btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.TextSize = 12
+btn.TextColor3 = isDefaultActive and Color3.fromRGB(25, 27, 29) or Color3.fromRGB(247, 247, 248)
 btn.AutoButtonColor = false
 btn.Parent = row
-Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 9)
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
 local btnStroke = Instance.new("UIStroke")
-btnStroke.Color = isAccentDefault and Color3.fromRGB(115, 180, 255) or Color3.fromRGB(255, 255, 255)
-btnStroke.Transparency = isAccentDefault and 0.45 or 0.88
+btnStroke.Color = Color3.fromRGB(255, 255, 255)
+btnStroke.Transparency = 0.86
 btnStroke.Thickness = 1
 btnStroke.Parent = btn
 btn.MouseButton1Click:Connect(function()
@@ -691,65 +656,65 @@ onClick(btn)
 end)
 return btn
 end
-createOptionRow(1, "AutoRun", "Drag up to snap zone", "On", true, function(btn)
+createRobloxOptionRow(1, "AutoRun", "On", true, function(btn)
 config.autoRunEnabled = not config.autoRunEnabled
 btn.Text = config.autoRunEnabled and "On" or "Off"
-stylePillButton(btn, config.autoRunEnabled)
+updateRobloxButtonVisual(btn, config.autoRunEnabled)
 if not config.autoRunEnabled then hideStick(true) end
 end)
-createOptionRow(2, "Stick Mode", "Dynamic or fixed spot", "Dynamic", true, function(btn)
+createRobloxOptionRow(2, "Movement Mode", "Dynamic", true, function(btn)
 if config.mode == "Dynamic" then
 config.mode = "Fixed"
 btn.Text = "Fixed"
-stylePillButton(btn, false)
+updateRobloxButtonVisual(btn, false)
 setFixedOrigin()
 showStick()
 else
 config.mode = "Dynamic"
 btn.Text = "Dynamic"
-stylePillButton(btn, true)
+updateRobloxButtonVisual(btn, true)
 hideStick(true)
 end
 end)
 local alphas = {0.58, 0.78, 0.90, 0.30}
 local alphaNames = {"Standard", "Subtle", "Ghost", "Bold"}
 local alphaIdx = 1
-createOptionRow(3, "Opacity", "Joystick transparency", alphaNames[1], false, function(btn)
+createRobloxOptionRow(3, "Visibility", alphaNames[1], false, function(btn)
 alphaIdx = (alphaIdx % #alphas) + 1
 config.transparency = alphas[alphaIdx]
 btn.Text = alphaNames[alphaIdx]
 applyTheme()
 end)
 local colorPresets = {
-{name = "Obsidian", bg = Color3.fromRGB(28, 30, 33), st = Color3.fromRGB(220, 225, 230)},
-{name = "Snow", bg = Color3.fromRGB(235, 238, 242), st = Color3.fromRGB(255, 255, 255)},
-{name = "Cobalt", bg = Color3.fromRGB(45, 115, 225), st = Color3.fromRGB(140, 190, 255)},
-{name = "Emerald", bg = Color3.fromRGB(40, 175, 105), st = Color3.fromRGB(140, 240, 180)},
-{name = "Crimson", bg = Color3.fromRGB(210, 55, 65), st = Color3.fromRGB(255, 150, 155)}
+{name = "Graphite", bg = Color3.fromRGB(28, 30, 33), st = Color3.fromRGB(220, 225, 230)},
+{name = "White", bg = Color3.fromRGB(235, 238, 242), st = Color3.fromRGB(255, 255, 255)},
+{name = "Blue", bg = Color3.fromRGB(45, 115, 225), st = Color3.fromRGB(140, 190, 255)},
+{name = "Green", bg = Color3.fromRGB(40, 175, 105), st = Color3.fromRGB(140, 240, 180)},
+{name = "Red", bg = Color3.fromRGB(210, 55, 65), st = Color3.fromRGB(255, 150, 155)}
 }
 local colorIdx = 1
-createOptionRow(4, "Theme Color", "Ring & knob palette", colorPresets[1].name, false, function(btn)
+createRobloxOptionRow(4, "Joystick Color", colorPresets[1].name, false, function(btn)
 colorIdx = (colorIdx % #colorPresets) + 1
 config.color = colorPresets[colorIdx].bg
 config.strokeColor = colorPresets[colorIdx].st
 btn.Text = colorPresets[colorIdx].name
 applyTheme()
 end)
-createOptionRow(5, "Run Direction", "Camera or world axis", "Camera", true, function(btn)
+createRobloxOptionRow(5, "Run Direction", "Camera", true, function(btn)
 if config.autoRunType == "Camera" then
 config.autoRunType = "WorldAxis"
-btn.Text = "Axis"
-stylePillButton(btn, false)
+btn.Text = "World Axis"
+updateRobloxButtonVisual(btn, false)
 else
 config.autoRunType = "Camera"
 btn.Text = "Camera"
-stylePillButton(btn, true)
+updateRobloxButtonVisual(btn, true)
 end
 end)
-createOptionRow(6, "Lock Button", "Prevent accidental stop", "Off", false, function(btn)
+createRobloxOptionRow(6, "Lock Button", "Off", false, function(btn)
 config.lockButtonEnabled = not config.lockButtonEnabled
 btn.Text = config.lockButtonEnabled and "On" or "Off"
-stylePillButton(btn, config.lockButtonEnabled)
+updateRobloxButtonVisual(btn, config.lockButtonEnabled)
 lockButton.Visible = config.lockButtonEnabled
 if not config.lockButtonEnabled then
 state.autoRunLocked = false
@@ -761,10 +726,10 @@ local function toggleMenu()
 state.menuOpen = not state.menuOpen
 if state.menuOpen then
 menuFrame.Visible = true
-menuScale.Scale = 0.90
-TweenService:Create(menuScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+menuScale.Scale = 0.94
+TweenService:Create(menuScale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 1}):Play()
 else
-local t = TweenService:Create(menuScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.92})
+local t = TweenService:Create(menuScale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.94})
 t:Play()
 t.Completed:Connect(function()
 if not state.menuOpen then
@@ -773,8 +738,8 @@ end
 end)
 end
 floatingToggleBtn.BackgroundTransparency = state.menuOpen and 0.08 or 0.22
-toggleStroke.Color = state.menuOpen and Color3.fromRGB(110, 185, 255) or Color3.fromRGB(255, 255, 255)
-toggleStroke.Transparency = state.menuOpen and 0.35 or 0.82
+toggleStroke.Color = state.menuOpen and Color3.fromRGB(247, 247, 248) or Color3.fromRGB(255, 255, 255)
+toggleStroke.Transparency = state.menuOpen and 0.4 or 0.82
 end
 closeBtn.MouseButton1Click:Connect(toggleMenu)
 do
