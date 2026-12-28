@@ -1235,7 +1235,6 @@ local function BindPartPassthrough(fromDoor, toDoor)
 	end
 	BindPartPassthrough(door1, door2)
 	BindPartPassthrough(door2, door1)
-	local passConn
 		local passConn
 	passConn = RunService.RenderStepped:Connect(function()
 		if pairData.Closed or not door1.Parent or not door2.Parent then
