@@ -1115,7 +1115,7 @@ end
 local function BindSeamlessPassthrough(door1, door2)
 	local lastRootZ1, lastRootZ2 = nil, nil
 	local lastCamZ1, lastCamZ2 = nil, nil
-	local camPeekDoor = nil -- Хранит портал, в который сейчас "заглядывает" камера
+	local camPeekDoor = nil 
 	local wallBypassActive = false
 	local partCooldowns = {}
 
@@ -1273,45 +1273,6 @@ local function BindSeamlessPassthrough(door1, door2)
 			lastRootZ2, lastCamZ2 = CheckDoorCrossing(door2, door1, lastRootZ2, lastCamZ2)
 		else
 			lastRootZ2, lastCamZ2 = nil, nil
-		end
-	end)
-	table.insert(pairData.Connections, passConn)
-end
-local function BindPartPassthrough(fromDoor, toDoor)
-		local conn = fromDoor.Touched:Connect(function(hit)
-			if pairData.Closed or not hit or not hit.Parent then return end
-			if hit:IsDescendantOf(PortalsRoot) or hit.Anchored then return end
-			if player.Character and hit:IsDescendantOf(player.Character) then return end
-			if hit.Parent:FindFirstChildOfClass("Humanoid") then return end
-			if not hit:IsA("BasePart") or partCooldowns[hit] then return end
-			partCooldowns[hit] = true
-			local fromCF = GetTrueDoorCFrame(fromDoor)
-			local toCF = GetTrueDoorCFrame(toDoor)
-			local relCF = fromCF:ToObjectSpace(hit.CFrame)
-			local relVel = fromCF:VectorToObjectSpace(hit.AssemblyLinearVelocity)
-			local exitVel = toCF:VectorToWorldSpace(relVel)
-			local pushSign = (relCF.Z >= 0) and 0.8 or -0.8
-			hit.CFrame = toCF * CFrame.new(relCF.X, relCF.Y, pushSign) * (relCF - relCF.Position)
-			hit.AssemblyLinearVelocity = exitVel
-			task.delay(0.45, function()
-				partCooldowns[hit] = nil
-			end)
-		end)
-		table.insert(pairData.Connections, conn)
-	end
-	BindPartPassthrough(door1, door2)
-	BindPartPassthrough(door2, door1)
-			local passConn
-	passConn = RunService.RenderStepped:Connect(function()
-		if pairData.Closed or not door1.Parent or not door2.Parent then
-			if passConn then passConn:Disconnect() end
-			return
-		end
-		lastRootZ1 = CheckDoorCrossing(door1, door2, lastRootZ1)
-		if not portalCooldown then
-			lastRootZ2 = CheckDoorCrossing(door2, door1, lastRootZ2)
-		else
-			lastRootZ2 = nil
 		end
 	end)
 	table.insert(pairData.Connections, passConn)
@@ -2126,7 +2087,53 @@ end
 return nil
 end
 
-
+local function SearchRobloxPlaces(queryText)
+	if not queryText or queryText:match("^%s*$") == "" then return {} end
+	
+	local encoded = HttpService:UrlEncode(queryText)
+	local sessionId = HttpService:GenerateGUID(false)
+	local protocol = "https://"
+	local domain = "apis." .. "roblox" .. ".com"
+	local path = "/search-api/omni-search?searchQuery="
+	local url = protocol .. domain .. path .. encoded .. "&sessionId=" .. sessionId .. "&pageType=all"
+	local rawResponse = nil
+	local reqFunc = (syn and syn.request) or (http and http.request) or http_request or request
+	pcall(function()
+		if reqFunc then
+			local res = reqFunc({ Url = url, Method = "GET" })
+			if res and res.Success then
+				rawResponse = res.Body
+			end
+		else
+			rawResponse = game:HttpGet(url)
+		end
+	end)
+	
+	if not rawResponse then return {} end
+	
+	local ok, data = pcall(function()
+		return HttpService:JSONDecode(rawResponse)
+	end)
+	
+	local results = {}
+	if ok and type(data) == "table" and type(data.searchResults) == "table" then
+		for _, group in ipairs(data.searchResults) do
+			if type(group.contents) == "table" then
+				for _, item in ipairs(group.contents) do
+					if item.rootPlaceId and item.name then
+						table.insert(results, {
+							Name = item.name,
+							PlaceId = item.rootPlaceId,
+							Players = item.playerCount or 0
+						})
+					end
+				end
+			end
+		end
+	end
+	
+	return results
+end
 
 local RenderAccordion
 RenderAccordion = function()
