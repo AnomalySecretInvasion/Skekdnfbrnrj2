@@ -663,7 +663,7 @@ local function BuildPortalShapeFrame(model, doorCFrame, portalColor, shapeName, 
 		local seg = Instance.new("Part")
 		seg.Name = name
 		seg.Anchored = true
-		seg.CanCollide = true
+		seg.CanCollide = false
 		seg.CollisionGroup = PORTAL_WALL_GROUP
 		seg.Shape = partShape or Enum.PartType.Block
 		seg.Material = mat
