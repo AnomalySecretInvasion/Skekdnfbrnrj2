@@ -31,17 +31,17 @@ local PORTAL_SHAPES = {
 }
 
 local UI_THEMES = {
-	{ Name = "TVA Classic", Bg = "#16110E", Panel = "#231A14", Row = "#1C1510", Accent = "#FFB000", Text = "#FFE8CD" },
-	{ Name = "Void Obsidian", Bg = "#120D1A", Panel = "#1E162B", Row = "#171022", Accent = "#B538FF", Text = "#F2E6FF" },
-	{ Name = "Sacred Lab", Bg = "#0B161C", Panel = "#12232C", Row = "#0E1C24", Accent = "#00E5FF", Text = "#E0F7FA" },
-	{ Name = "Redline Alert", Bg = "#1A0C0E", Panel = "#2B1418", Row = "#210F12", Accent = "#FF2A55", Text = "#FFE5EA" },
-	{ Name = "Terminal Green", Bg = "#0B170E", Panel = "#122617", Row = "#0E1F13", Accent = "#2ECC71", Text = "#E2F9E8" }
+	{ Name = "TVA Legacy", Bg = "#16110E", Panel = "#231A14", Row = "#1C1510", Accent = "#FFB000", Text = "#FFE8CD" },
+	{ Name = "Theme N1", Bg = "#120D1A", Panel = "#1E162B", Row = "#171022", Accent = "#B538FF", Text = "#F2E6FF" },
+	{ Name = "Theme N2", Bg = "#0B161C", Panel = "#12232C", Row = "#0E1C24", Accent = "#00E5FF", Text = "#E0F7FA" },
+	{ Name = "Theme N3", Bg = "#1A0C0E", Panel = "#2B1418", Row = "#210F12", Accent = "#FF2A55", Text = "#FFE5EA" },
+	{ Name = "Theme N4", Bg = "#0B170E", Panel = "#122617", Row = "#0E1F13", Accent = "#2ECC71", Text = "#E2F9E8" }
 }
 
 local ConfigData = {
 	PortalColorHex = "#FFB000",
 	PortalShape = "TVA Door",
-	ThemeName = "TVA Classic",
+	ThemeName = "TVA Legacy",
 	MultiPortal = false,
 	ShowBillboard = true,
 	ViewportPortal = true,
@@ -964,7 +964,7 @@ local titleLabel = Instance.new("TextLabel")
 titleLabel.Size = UDim2.new(0, 150, 1, 0)
 titleLabel.Position = UDim2.new(0, 12, 0, 0)
 titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "TVA TEMPAD // v4"
+titleLabel.Text = "TVA TEMPAD // LegacyV6 [Unstable]"
 titleLabel.Font = Enum.Font.Code
 titleLabel.TextSize = 13
 titleLabel.TextColor3 = HexToColor3(ConfigData.PortalColorHex)
